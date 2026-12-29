@@ -87,6 +87,54 @@ export const INSPECT_SCRIPT: string = String.raw`(function () {
   }));
 })(); true;`;
 
+// Télécharge la première facture listée dans « Mes achats » avec la session en
+// cours. Le PDF n'est ni affiché, ni enregistré, ni envoyé : seuls son type, sa
+// taille et sa signature sont rapportés.
+export const FETCH_INVOICE_SCRIPT: string = String.raw`(async function () {
+  function report(lines) {
+    window.ReactNativeWebView.postMessage(JSON.stringify({
+      type: 'inspection', lines: ['FACTURE'].concat(lines)
+    }));
+  }
+  if (window.location.hostname !== '${SHOP_HOST}') {
+    report(['Désactivé sur cette page.']);
+    return;
+  }
+  try {
+    var links = Array.from(document.querySelectorAll('a[href*="/mes-achats/facture/"]'));
+    if (links.length === 0) {
+      report(['Aucun lien de facture : ouvrez la liste « Mes achats ».']);
+      return;
+    }
+    var url = new URL(links[0].getAttribute('href'), window.location.href);
+    if (url.origin !== window.location.origin) {
+      report(['Lien externe, non suivi.']);
+      return;
+    }
+    var response = await fetch(url.href, { credentials: 'same-origin' });
+    var buffer = await response.arrayBuffer();
+    var signature = String.fromCharCode.apply(null, new Uint8Array(buffer.slice(0, 5)));
+    var type = (response.headers.get('content-type') || 'inconnu').split(';')[0];
+    var finalUrl = new URL(response.url);
+    var isPdf = signature === '%PDF-';
+    var lines = [
+      'Liens de facture trouvés : ' + links.length,
+      'Statut HTTP : ' + response.status + (response.redirected ? ' (redirigé)' : ''),
+      'Site final : ' + finalUrl.host,
+      'Type : ' + type,
+      'Taille : ' + Math.round(buffer.byteLength / 1024) + ' Ko',
+      'invoiceType : ' + (url.searchParams.get('invoiceType') || 'absent').replace(/\d+/g, '#'),
+      isPdf ? 'RÉSULTAT : vrai PDF récupéré' : 'RÉSULTAT : ce n’est pas un PDF'
+    ];
+    if (isPdf && buffer.byteLength > 5 * 1024 * 1024) {
+      lines.push('Attention : dépasse la limite InEat de 5 Mo');
+    }
+    report(lines);
+  } catch (error) {
+    report(['Échec : ' + (error instanceof Error ? error.name : 'erreur inconnue')]);
+  }
+})(); true;`;
+
 interface InspectionMessage {
   type: 'inspection';
   lines: string[];
@@ -172,6 +220,11 @@ export default function App(): ReactElement {
 
   const inspectPage = (): void => {
     webViewRef.current?.injectJavaScript(INSPECT_SCRIPT);
+  };
+
+  const fetchInvoice = (): void => {
+    setReport('Récupération de la facture…');
+    webViewRef.current?.injectJavaScript(FETCH_INVOICE_SCRIPT);
   };
 
   const shareReport = async (): Promise<void> => {
@@ -260,6 +313,13 @@ export default function App(): ReactElement {
           >
             <Text style={styles.buttonText}>Analyser</Text>
           </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={fetchInvoice}
+            style={styles.button}
+          >
+            <Text style={styles.buttonText}>Facture</Text>
+          </Pressable>
         </View>
       </SafeAreaView>
     </SafeAreaProvider>
@@ -276,7 +336,7 @@ const styles = StyleSheet.create({
   report: { height: 280, padding: 12, gap: 8, backgroundColor: '#f3f4f6' },
   reportText: { fontSize: 11, color: '#111827' },
   reportActions: { flexDirection: 'row', gap: 12 },
-  footer: { flexDirection: 'row', gap: 12, padding: 12 },
+  footer: { flexDirection: 'row', gap: 8, padding: 12 },
   button: {
     flex: 1,
     alignItems: 'center',
@@ -284,5 +344,5 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: '#f4bb5f',
   },
-  buttonText: { fontSize: 14, fontWeight: '600', color: '#111827' },
+  buttonText: { fontSize: 13, fontWeight: '600', color: '#111827' },
 });

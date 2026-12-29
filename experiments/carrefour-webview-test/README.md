@@ -9,6 +9,9 @@ requêtes liés aux commandes et aux factures, uniquement sur www.carrefour.fr.
 Les nombres, les identifiants et les e-mails sont masqués, et le rapport reste
 sur le téléphone tant qu'on ne le partage pas.
 
+Le bouton « Facture » télécharge en mémoire la première facture de la liste « Mes
+achats » et n'affiche que son type et sa taille. Le PDF n'est pas conservé.
+
 ## Lancer
 
 1. Installer Expo Go (SDK 58) sur le téléphone.
