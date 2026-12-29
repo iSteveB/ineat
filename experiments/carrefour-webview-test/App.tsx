@@ -1,13 +1,24 @@
 import { StatusBar } from 'expo-status-bar';
 import { useRef, useState } from 'react';
 import type { ReactElement } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
-import type { WebViewNavigation } from 'react-native-webview';
+import type {
+  WebViewMessageEvent,
+  WebViewNavigation,
+} from 'react-native-webview';
 import type {
   WebViewErrorEvent,
   WebViewHttpErrorEvent,
+  WebViewOpenWindowEvent,
 } from 'react-native-webview/lib/WebViewTypes';
 
 const PURCHASES_URL = 'https://www.carrefour.fr/mon-compte/mes-achats';
@@ -21,6 +32,78 @@ interface PageLocation {
   host: string;
   path: string;
 }
+
+// Exécuté uniquement quand on appuie sur « Analyser », et jamais sur la page de
+// connexion. Le script lit la structure de la page sans la modifier. Il masque
+// les nombres, les identifiants, les e-mails et les valeurs des paramètres.
+export const INSPECT_SCRIPT: string = String.raw`(function () {
+  if (window.location.hostname !== '${SHOP_HOST}') {
+    window.ReactNativeWebView.postMessage(JSON.stringify({
+      type: 'inspection', lines: ['Analyse désactivée sur cette page.']
+    }));
+    return;
+  }
+  function mask(value) {
+    return String(value)
+      .replace(/[^\s@/]+@[^\s@/]+/g, ':email')
+      .replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/gi, ':id')
+      .replace(/[A-Za-z0-9_-]{24,}/g, function (part) {
+        return /\d/.test(part) ? ':id' : part;
+      })
+      .replace(/\d+/g, '#');
+  }
+  function maskUrl(value) {
+    try {
+      var url = new URL(value, window.location.href);
+      if (url.protocol === 'blob:' || url.protocol === 'data:') return url.protocol;
+      var keys = Array.from(url.searchParams.keys()).map(mask);
+      return url.host + mask(url.pathname) + (keys.length ? '?' + keys.join('&') : '');
+    } catch (error) { return 'URL illisible'; }
+  }
+  function unique(values) { return Array.from(new Set(values)); }
+
+  var keywords = /facture|ticket|justificatif|t[ée]l[ée]charger|commande|d[ée]tail|pdf/i;
+  var elements = Array.from(document.querySelectorAll('a, button, [role="button"]'))
+    .map(function (element) {
+      var label = (element.getAttribute('aria-label') || element.textContent || '')
+        .replace(/\s+/g, ' ').trim();
+      var href = element.getAttribute('href') || '';
+      if (!keywords.test(label) && !keywords.test(href)) return '';
+      return element.tagName.toLowerCase() + ' « ' + mask(label).slice(0, 60) + ' »' +
+        (href ? ' -> ' + maskUrl(href) : '') +
+        (element.hasAttribute('download') ? ' [download]' : '');
+    }).filter(Boolean);
+  var requests = performance.getEntriesByType('resource')
+    .filter(function (entry) {
+      return /fetch|xmlhttprequest|iframe/.test(entry.initiatorType) &&
+        /(^|\.)carrefour\.(fr|com|eu)$/.test(new URL(entry.name).hostname);
+    }).map(function (entry) { return entry.initiatorType + ' ' + maskUrl(entry.name); });
+
+  window.ReactNativeWebView.postMessage(JSON.stringify({
+    type: 'inspection',
+    lines: ['PAGE ' + maskUrl(window.location.href), '', 'LIENS ET BOUTONS']
+      .concat(unique(elements).slice(0, 60), ['', 'REQUÊTES CARREFOUR'],
+        unique(requests).slice(-60))
+  }));
+})(); true;`;
+
+interface InspectionMessage {
+  type: 'inspection';
+  lines: string[];
+}
+
+const isInspectionMessage = (value: unknown): value is InspectionMessage => {
+  if (typeof value !== 'object' || value === null) return false;
+  const candidate: Partial<Record<keyof InspectionMessage, unknown>> = value;
+
+  return (
+    candidate.type === 'inspection' &&
+    Array.isArray(candidate.lines) &&
+    candidate.lines.every(
+      (line: unknown): line is string => typeof line === 'string',
+    )
+  );
+};
 
 const STATUS_LABELS: Record<TestStatus, string> = {
   loading: 'Chargement…',
@@ -50,6 +133,8 @@ export default function App(): ReactElement {
   const [host, setHost] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
 
+  const [report, setReport] = useState<string | null>(null);
+
   const handleNavigation = (navigation: WebViewNavigation): void => {
     const location: PageLocation = parseLocation(navigation.url);
     setHost(location.host);
@@ -63,6 +148,34 @@ export default function App(): ReactElement {
 
   const handleLoadError = ({ nativeEvent }: WebViewErrorEvent): void => {
     setError(`Erreur ${nativeEvent.code} : ${nativeEvent.description}`);
+  };
+
+  // Un lien prévu pour un nouvel onglet est signalé au lieu d'être ouvert.
+  const handleOpenWindow = ({ nativeEvent }: WebViewOpenWindowEvent): void => {
+    const location: PageLocation = parseLocation(nativeEvent.targetUrl);
+    const path: string = location.path.replace(/[^/]*\d[^/]*/g, ':id');
+    setReport(
+      location.host === ''
+        ? 'NOUVEL ONGLET : adresse interne (blob ou vide)'
+        : `NOUVEL ONGLET : ${location.host}${path}`,
+    );
+  };
+
+  const handleMessage = ({ nativeEvent }: WebViewMessageEvent): void => {
+    try {
+      const message: unknown = JSON.parse(nativeEvent.data);
+      if (isInspectionMessage(message)) setReport(message.lines.join('\n'));
+    } catch {
+      // Message émis par le site lui-même : sans intérêt pour le test.
+    }
+  };
+
+  const inspectPage = (): void => {
+    webViewRef.current?.injectJavaScript(INSPECT_SCRIPT);
+  };
+
+  const shareReport = async (): Promise<void> => {
+    if (report !== null) await Share.share({ message: report });
   };
 
   const openPurchases = (): void => {
@@ -96,8 +209,35 @@ export default function App(): ReactElement {
           onNavigationStateChange={handleNavigation}
           onHttpError={handleHttpError}
           onError={handleLoadError}
+          onMessage={handleMessage}
+          onOpenWindow={handleOpenWindow}
           style={styles.webView}
         />
+        {report !== null && (
+          <View style={styles.report}>
+            <ScrollView>
+              <Text selectable style={styles.reportText}>
+                {report}
+              </Text>
+            </ScrollView>
+            <View style={styles.reportActions}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={shareReport}
+                style={styles.button}
+              >
+                <Text style={styles.buttonText}>Partager</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={(): void => setReport(null)}
+                style={styles.button}
+              >
+                <Text style={styles.buttonText}>Fermer</Text>
+              </Pressable>
+            </View>
+          </View>
+        )}
         <View style={styles.footer}>
           <Pressable
             accessibilityRole="button"
@@ -113,6 +253,13 @@ export default function App(): ReactElement {
           >
             <Text style={styles.buttonText}>Recharger</Text>
           </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={inspectPage}
+            style={styles.button}
+          >
+            <Text style={styles.buttonText}>Analyser</Text>
+          </Pressable>
         </View>
       </SafeAreaView>
     </SafeAreaProvider>
@@ -126,6 +273,9 @@ const styles = StyleSheet.create({
   host: { fontSize: 12, color: '#4b5563' },
   error: { fontSize: 12, color: '#b91c1c' },
   webView: { flex: 1 },
+  report: { height: 280, padding: 12, gap: 8, backgroundColor: '#f3f4f6' },
+  reportText: { fontSize: 11, color: '#111827' },
+  reportActions: { flexDirection: 'row', gap: 12 },
   footer: { flexDirection: 'row', gap: 12, padding: 12 },
   button: {
     flex: 1,

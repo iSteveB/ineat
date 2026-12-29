@@ -3,9 +3,11 @@
 Projet jetable, indépendant d'InEat. Il vérifie si Carrefour accepte une
 connexion depuis une page intégrée à une app mobile (étape 1).
 
-L'app ne lit ni l'identifiant, ni le mot de passe, ni le contenu des pages. Elle
-n'affiche que le nom du site et les erreurs de chargement, et n'envoie rien aux
-serveurs d'InEat.
+L'app ne lit ni l'identifiant ni le mot de passe, et n'envoie rien aux serveurs
+d'InEat. Le bouton « Analyser » relève les liens, les boutons et les adresses de
+requêtes liés aux commandes et aux factures, uniquement sur www.carrefour.fr.
+Les nombres, les identifiants et les e-mails sont masqués, et le rapport reste
+sur le téléphone tant qu'on ne le partage pas.
 
 ## Lancer
 
