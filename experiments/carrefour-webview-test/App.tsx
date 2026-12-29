@@ -135,6 +135,65 @@ export const FETCH_INVOICE_SCRIPT: string = String.raw`(async function () {
   }
 })(); true;`;
 
+// Lit le détail de la commande ouverte et cherche de vrais codes-barres (GTIN),
+// reconnus à leur clé de contrôle. Seuls les noms de champs et des nombres sont
+// rapportés, jamais les valeurs.
+export const FIND_BARCODES_SCRIPT: string = String.raw`(async function () {
+  function report(lines) {
+    window.ReactNativeWebView.postMessage(JSON.stringify({
+      type: 'inspection', lines: ['CODES-BARRES'].concat(lines)
+    }));
+  }
+  function isGtin(value) {
+    if (!/^(\d{8}|\d{12,14})$/.test(value)) return false;
+    var digits = value.split('').map(Number);
+    var check = digits.pop();
+    var sum = digits.reverse().reduce(function (total, digit, index) {
+      return total + digit * (index % 2 === 0 ? 3 : 1);
+    }, 0);
+    return (10 - (sum % 10)) % 10 === check;
+  }
+  if (window.location.hostname !== '${SHOP_HOST}') {
+    report(['Désactivé sur cette page.']);
+    return;
+  }
+  var match = window.location.pathname.match(/\/mes-achats\/en-ligne\/([A-Za-z0-9_-]*\d[A-Za-z0-9_-]*)\/?$/);
+  if (!match) {
+    report(['Ouvrez d’abord le détail d’une commande.']);
+    return;
+  }
+  try {
+    var response = await fetch('/api/user/orders/' + match[1], {
+      credentials: 'same-origin', headers: { accept: 'application/json' }
+    });
+    if (!response.ok) { report(['Statut HTTP : ' + response.status]); return; }
+    var fields = new Map();
+    var visit = function (value, path) {
+      if (Array.isArray(value)) {
+        value.forEach(function (item) { visit(item, path + '[]'); });
+      } else if (value !== null && typeof value === 'object') {
+        Object.keys(value).forEach(function (key) {
+          var name = isGtin(key) ? '{code-barres}' : key.replace(/\d+/g, '#');
+          visit(value[key], path ? path + '.' + name : name);
+        });
+      } else if (/(ean|gtin|barcode|quantity|qty)/i.test(path.split('.').pop()) || isGtin(String(value))) {
+        var field = fields.get(path) || { total: 0, codes: new Set() };
+        field.total += 1;
+        if (isGtin(String(value))) field.codes.add(String(value));
+        fields.set(path, field);
+      }
+    };
+    visit(await response.json(), '');
+    var lines = Array.from(fields).slice(0, 40).map(function (entry) {
+      return entry[0] + ' : ' + entry[1].total + ' valeur(s), dont ' +
+        entry[1].codes.size + ' code(s)-barres différent(s)';
+    });
+    report(lines.length ? lines : ['Aucun code-barres trouvé dans la commande.']);
+  } catch (error) {
+    report(['Échec : ' + (error instanceof Error ? error.name : 'erreur inconnue')]);
+  }
+})(); true;`;
+
 interface InspectionMessage {
   type: 'inspection';
   lines: string[];
@@ -225,6 +284,11 @@ export default function App(): ReactElement {
   const fetchInvoice = (): void => {
     setReport('Récupération de la facture…');
     webViewRef.current?.injectJavaScript(FETCH_INVOICE_SCRIPT);
+  };
+
+  const findBarcodes = (): void => {
+    setReport('Recherche des codes-barres…');
+    webViewRef.current?.injectJavaScript(FIND_BARCODES_SCRIPT);
   };
 
   const shareReport = async (): Promise<void> => {
@@ -320,6 +384,13 @@ export default function App(): ReactElement {
           >
             <Text style={styles.buttonText}>Facture</Text>
           </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={findBarcodes}
+            style={styles.button}
+          >
+            <Text style={styles.buttonText}>Codes</Text>
+          </Pressable>
         </View>
       </SafeAreaView>
     </SafeAreaProvider>
@@ -336,7 +407,7 @@ const styles = StyleSheet.create({
   report: { height: 280, padding: 12, gap: 8, backgroundColor: '#f3f4f6' },
   reportText: { fontSize: 11, color: '#111827' },
   reportActions: { flexDirection: 'row', gap: 12 },
-  footer: { flexDirection: 'row', gap: 8, padding: 12 },
+  footer: { flexDirection: 'row', gap: 6, padding: 8 },
   button: {
     flex: 1,
     alignItems: 'center',
@@ -344,5 +415,5 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: '#f4bb5f',
   },
-  buttonText: { fontSize: 13, fontWeight: '600', color: '#111827' },
+  buttonText: { fontSize: 12, fontWeight: '600', color: '#111827' },
 });

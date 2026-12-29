@@ -12,6 +12,9 @@ sur le téléphone tant qu'on ne le partage pas.
 Le bouton « Facture » télécharge en mémoire la première facture de la liste « Mes
 achats » et n'affiche que son type et sa taille. Le PDF n'est pas conservé.
 
+Le bouton « Codes », sur le détail d'une commande, cherche des codes-barres dans
+les données de la commande. Il n'affiche que des noms de champs et des nombres.
+
 ## Lancer
 
 1. Installer Expo Go (SDK 58) sur le téléphone.
