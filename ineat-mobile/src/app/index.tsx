@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -6,6 +7,7 @@ import { authClient } from '@/lib/auth-client';
 
 /** Accueil provisoire : il confirme la connexion en attendant l'inventaire. */
 export default function HomeScreen(): ReactElement {
+  const router = useRouter();
   const { data: session } = authClient.useSession();
   const [error, setError] = useState<string | null>(null);
 
@@ -32,6 +34,15 @@ export default function HomeScreen(): ReactElement {
       {error !== null && (
         <Text className="font-sans text-base text-danger-700">{error}</Text>
       )}
+      <Pressable
+        accessibilityRole="button"
+        onPress={(): void => router.push('/carrefour')}
+        className="h-12 items-center justify-center rounded-md bg-accent-600 px-5 active:bg-accent-800"
+      >
+        <Text className="font-sans-medium text-base text-surface">
+          Récupérer mes courses Carrefour
+        </Text>
+      </Pressable>
       <Pressable
         accessibilityRole="button"
         onPress={handleSignOut}
