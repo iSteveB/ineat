@@ -576,6 +576,32 @@ describe('OpenAIInvoiceAnalysisProvider', () => {
 
     const body = JSON.parse((global.fetch as jest.Mock).mock.calls[0][1].body);
     expect(body.model).toBe('gpt-5.5');
+    expect(body.reasoning).toEqual({ effort: 'low' });
+  });
+
+  it.each([
+    ['medium', 'medium'],
+    ['inconnu', 'low'],
+  ])('applique l’effort de raisonnement %s', async (configured, expected) => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: jest.fn().mockResolvedValue({
+        output_text: JSON.stringify(nominalPayload),
+      }),
+    } as any);
+    const effortConfig = {
+      get: jest.fn((key: string) => {
+        if (key === 'OPENAI_API_KEY_INVOICE') return 'test-key';
+        if (key === 'OPENAI_INVOICE_REASONING_EFFORT') return configured;
+        return undefined;
+      }),
+    };
+
+    const provider = new OpenAIInvoiceAnalysisProvider(effortConfig as any);
+    await provider.analyzePdf('https://example.com/invoice.pdf');
+
+    const body = JSON.parse((global.fetch as jest.Mock).mock.calls[0][1].body);
+    expect(body.reasoning).toEqual({ effort: expected });
   });
 
   it("garde file_url en fallback si le buffer n'est pas disponible", async () => {

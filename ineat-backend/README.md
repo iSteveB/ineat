@@ -43,6 +43,7 @@ Variables principales:
 | `NODE_ENV`                          | Non                         | `development` par defaut                                        |
 | `PORT`                              | Non                         | Port HTTP, `3000` par defaut                                    |
 | `DATABASE_URL`                      | Oui                         | Connexion PostgreSQL Prisma                                     |
+| `OPENAI_INVOICE_REASONING_EFFORT`   | Non                         | Effort de raisonnement OpenAI, `low` par defaut                 |
 | `OPENFOODFACTS_DATABASE_URL`        | Copie locale OFF            | PostgreSQL dedie a la copie Open Food Facts                     |
 | `OPENFOODFACTS_DATABASE_POOL_SIZE`  | Non                         | Connexions de lecture vers la base OFF, `5` par defaut          |
 | `OPENFOODFACTS_IMPORT_SOURCE`       | Non                         | Export TSV gzip OFF ou chemin local pour le cron d'import       |

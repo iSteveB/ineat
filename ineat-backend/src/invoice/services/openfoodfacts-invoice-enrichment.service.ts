@@ -341,7 +341,7 @@ export class OpenFoodFactsInvoiceEnrichmentService {
 
     for (let attempt = 1; attempt <= attempts; attempt += 1) {
       if (this.localRepository.isConfigured()) {
-        await this.acquireRemoteReadSlot();
+        await this.waitForRemoteReadSlot();
       }
 
       const response = await this.performProductFetch(barcode);
@@ -407,6 +407,22 @@ export class OpenFoodFactsInvoiceEnrichmentService {
     url.searchParams.set('lc', 'fr');
 
     return url.toString();
+  }
+
+  // Without Redis, the few products missing from the local copy are still
+  // looked up: Open Food Facts then applies its own limit.
+  private async waitForRemoteReadSlot(): Promise<void> {
+    try {
+      await this.acquireRemoteReadSlot();
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        error.message === 'OFF_REMOTE_RATE_LIMITED'
+      ) {
+        throw error;
+      }
+      this.logLookupEvent({ event: 'invoice_openfoodfacts_limiter_error' });
+    }
   }
 
   private async acquireRemoteReadSlot(): Promise<void> {

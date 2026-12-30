@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   AnalyzedInvoice,
@@ -35,6 +35,17 @@ export class OpenAIInvoiceAnalysisError extends Error {
     this.name = 'OpenAIInvoiceAnalysisError';
   }
 }
+
+interface OpenAIUsage {
+  input_tokens?: number;
+  output_tokens?: number;
+  output_tokens_details?: { reasoning_tokens?: number };
+}
+
+const REASONING_EFFORTS = ['none', 'low', 'medium', 'high', 'xhigh'] as const;
+type ReasoningEffort = (typeof REASONING_EFFORTS)[number];
+// Reading a table needs little reasoning; the API default (medium) is slower.
+const DEFAULT_REASONING_EFFORT: ReasoningEffort = 'low';
 
 const INVOICE_EXTRACTION_SCHEMA = {
   type: 'object',
@@ -183,6 +194,7 @@ export const OPENAI_INVOICE_VERSIONS = {
 @Injectable()
 export class OpenAIInvoiceAnalysisProvider implements ContractualInvoiceAnalysisProvider<OpenAIExtractedInvoicePayload> {
   readonly providerName = 'openai';
+  private readonly logger = new Logger(OpenAIInvoiceAnalysisProvider.name);
 
   constructor(private readonly configService: ConfigService) {}
 
@@ -208,7 +220,9 @@ export class OpenAIInvoiceAnalysisProvider implements ContractualInvoiceAnalysis
 
     const model =
       this.configService.get<string>('OPENAI_INVOICE_MODEL') ?? 'gpt-5.5';
+    const effort = this.getReasoningEffort();
     const fileInput = createPdfFileInput(pdfUrl, pdfBuffer);
+    const startedAt = Date.now();
 
     const response = await fetch('https://api.openai.com/v1/responses', {
       method: 'POST',
@@ -218,6 +232,7 @@ export class OpenAIInvoiceAnalysisProvider implements ContractualInvoiceAnalysis
       },
       body: JSON.stringify({
         model,
+        reasoning: { effort },
         input: [
           {
             role: 'user',
@@ -247,6 +262,19 @@ export class OpenAIInvoiceAnalysisProvider implements ContractualInvoiceAnalysis
       throw buildOpenAIInvoiceAnalysisError(response, responseBody, model);
     }
 
+    const usage = (responseBody as { usage?: OpenAIUsage } | null)?.usage;
+    this.logger.log(
+      JSON.stringify({
+        event: 'invoice_openai_extraction_completed',
+        model,
+        effort,
+        durationMs: Date.now() - startedAt,
+        inputTokens: usage?.input_tokens,
+        outputTokens: usage?.output_tokens,
+        reasoningTokens: usage?.output_tokens_details?.reasoning_tokens,
+      }),
+    );
+
     const outputText = extractResponseOutputText(responseBody);
     const parsedPayload = parseOpenAIPayload(outputText);
 
@@ -257,6 +285,17 @@ export class OpenAIInvoiceAnalysisProvider implements ContractualInvoiceAnalysis
       payload: parsedPayload,
       versions: { ...OPENAI_INVOICE_VERSIONS, model },
     };
+  }
+
+  private getReasoningEffort(): ReasoningEffort {
+    const configured = this.configService
+      .get<string>('OPENAI_INVOICE_REASONING_EFFORT')
+      ?.trim()
+      .toLowerCase();
+    return (
+      REASONING_EFFORTS.find((effort) => effort === configured) ??
+      DEFAULT_REASONING_EFFORT
+    );
   }
 
   interpretDocument(

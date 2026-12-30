@@ -218,6 +218,24 @@ describe('OpenFoodFactsInvoiceEnrichmentService', () => {
     expect(redisConnection.set).toHaveBeenCalled();
   });
 
+  it('garde le fallback distant quand Redis est injoignable', async () => {
+    localRepository.isConfigured.mockReturnValue(true);
+    redisConnection.get.mockRejectedValue(new Error('redis down'));
+    redisConnection.set.mockRejectedValue(new Error('redis down'));
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: jest.fn().mockResolvedValue({
+        status: 1,
+        product: { code: '3017624010701', product_name_fr: 'Produit distant' },
+      }),
+    });
+
+    const result = await service.lookupBarcode('3017624010701');
+
+    expect(result.status).toBe('FOUND');
+  });
+
   it('réserve un créneau Redis avant un fallback distant', async () => {
     localRepository.isConfigured.mockReturnValue(true);
     fetchMock.mockResolvedValue({

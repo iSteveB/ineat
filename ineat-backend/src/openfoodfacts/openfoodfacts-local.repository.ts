@@ -1,4 +1,9 @@
-import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  OnModuleDestroy,
+  OnModuleInit,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Pool } from 'pg';
 
@@ -35,11 +40,20 @@ interface OpenFoodFactsRow {
 }
 
 @Injectable()
-export class OpenFoodFactsLocalRepository implements OnModuleDestroy {
+export class OpenFoodFactsLocalRepository
+  implements OnModuleDestroy, OnModuleInit
+{
   private readonly logger = new Logger(OpenFoodFactsLocalRepository.name);
   private pool?: Pool;
 
   constructor(private readonly config: ConfigService) {}
+
+  onModuleInit(): void {
+    if (this.isConfigured()) return;
+    this.logger.warn(
+      'OPENFOODFACTS_DATABASE_URL is missing: every product is looked up on the public Open Food Facts API, which is slow and rate limited',
+    );
+  }
 
   isConfigured(): boolean {
     return Boolean(
