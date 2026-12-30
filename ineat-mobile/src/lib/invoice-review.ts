@@ -143,8 +143,14 @@ export const canBeAdded = (item: InvoiceItem): boolean =>
   !needsCategory(item) &&
   (!needsProductForm(item) || item.productFormConfirmed === true);
 
+/** Le drive facture 0 € les produits commandés mais non livrés. */
+export const isLikelyUnavailable = (item: InvoiceItem): boolean =>
+  item.totalPrice === 0;
+
 export const needsReview = (item: InvoiceItem): boolean =>
-  !canBeAdded(item) || item.confidence < RELIABLE_CONFIDENCE;
+  !canBeAdded(item) ||
+  isLikelyUnavailable(item) ||
+  item.confidence < RELIABLE_CONFIDENCE;
 
 /** Change la quantité ; le total suit le prix unitaire quand il est connu. */
 export const changeQuantity = (

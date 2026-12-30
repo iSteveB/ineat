@@ -6,6 +6,7 @@ import { formatCurrency, formatFullDate } from '@/lib/format';
 import {
   canBeAdded,
   hasSearchFailed,
+  isLikelyUnavailable,
   needsProductForm,
 } from '@/lib/invoice-review';
 import type {
@@ -180,6 +181,13 @@ export function InvoiceItemRow({
             : 'Prix inconnu'}
         </Text>
       </View>
+
+      {isLikelyUnavailable(item) && (
+        <Text className="rounded-md bg-warning-50 p-3 font-sans text-sm text-warning-700">
+          Facturé 0 € : il était sans doute indisponible. Cochez-le seulement si
+          vous l’avez reçu.
+        </Text>
+      )}
 
       {hasSearchFailed(item) && (
         <View className="flex-row items-center gap-3 rounded-md bg-warning-50 p-3">
