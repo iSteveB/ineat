@@ -41,6 +41,7 @@ export default function RootLayout(): ReactElement | null {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Protected guard={isSignedIn}>
           <Stack.Screen name="index" />
+          <Stack.Screen name="stock" />
           <Stack.Screen name="carrefour" />
           <Stack.Screen name="invoice/[id]" />
         </Stack.Protected>

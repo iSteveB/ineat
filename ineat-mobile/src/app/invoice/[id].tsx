@@ -321,15 +321,26 @@ export default function InvoiceReviewScreen(): ReactElement {
                 : `${countProducts(addedCount)} ${addedCount === 1 ? 'ajouté' : 'ajoutés'} à votre stock.`}
             </Text>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            onPress={(): void => router.back()}
-            className="h-12 items-center justify-center rounded-md bg-accent-600 active:bg-accent-800"
-          >
-            <Text className="font-sans-medium text-base text-surface">
-              Terminer
-            </Text>
-          </Pressable>
+          <View className="gap-3">
+            <Pressable
+              accessibilityRole="button"
+              onPress={(): void => router.replace('/stock')}
+              className="h-12 items-center justify-center rounded-md bg-accent-600 active:bg-accent-800"
+            >
+              <Text className="font-sans-medium text-base text-surface">
+                Voir mon stock
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={(): void => router.back()}
+              className="h-12 items-center justify-center rounded-md border border-neutral-300 bg-surface active:bg-neutral-100"
+            >
+              <Text className="font-sans-medium text-base text-neutral-900">
+                Terminer
+              </Text>
+            </Pressable>
+          </View>
         </View>
       )}
 

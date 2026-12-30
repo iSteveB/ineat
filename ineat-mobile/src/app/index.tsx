@@ -9,7 +9,7 @@ import { formatDate } from '@/lib/format';
 import { listPendingInvoices } from '@/lib/invoice-review';
 import type { PendingInvoice } from '@/lib/invoice-review';
 
-/** Accueil provisoire : il confirme la connexion en attendant l'inventaire. */
+/** Accueil provisoire : il confirme la connexion en attendant le tableau de bord. */
 export default function HomeScreen(): ReactElement {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -88,10 +88,19 @@ export default function HomeScreen(): ReactElement {
       )}
       <Pressable
         accessibilityRole="button"
-        onPress={(): void => router.push('/carrefour')}
+        onPress={(): void => router.push('/stock')}
         className="h-12 items-center justify-center rounded-md bg-accent-600 px-5 active:bg-accent-800"
       >
         <Text className="font-sans-medium text-base text-surface">
+          Voir mon stock
+        </Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        onPress={(): void => router.push('/carrefour')}
+        className="h-12 items-center justify-center rounded-md border border-neutral-300 bg-surface px-5 active:bg-neutral-100"
+      >
+        <Text className="font-sans-medium text-base text-neutral-900">
           Récupérer mes courses Carrefour
         </Text>
       </Pressable>

@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Choice } from '@/components/choice';
 import { getErrorMessage } from '@/lib/api';
-import { formatFullDate } from '@/lib/format';
+import { formatFullDate, toLocalDate } from '@/lib/format';
 import { getCatalogName } from '@/lib/invoice-review';
 import type {
   Category,
@@ -62,12 +62,6 @@ const toDay = (date: Date): string =>
     String(date.getMonth() + 1).padStart(2, '0'),
     String(date.getDate()).padStart(2, '0'),
   ].join('-');
-
-/** Le sélecteur travaille à l'heure locale, l'API avec un simple jour. */
-const toLocalDate = (day: string): Date => {
-  const [year = 0, month = 1, date = 1] = day.split('-').map(Number);
-  return new Date(year, month - 1, date);
-};
 
 const formatPrice = (price: number | null | undefined): string =>
   typeof price === 'number' ? price.toFixed(2).replace('.', ',') : '';
