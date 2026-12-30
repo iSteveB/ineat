@@ -69,8 +69,10 @@ export function NavigationBar(): ReactElement | null {
         onPress={(): void => router.navigate(href)}
         className="min-w-16 items-center gap-0.5 rounded-md py-1 active:opacity-60"
       >
+        {/* Le fond reste défini hors sélection : sans lui, Android perd l'arrondi
+            quand l'onglet devient actif. */}
         <View
-          className={`h-7.5 w-13 items-center justify-center rounded-full ${isActive ? 'bg-accent-50' : ''}`}
+          className={`h-7.5 w-13 items-center justify-center rounded-full ${isActive ? 'bg-accent-50' : 'bg-surface'}`}
         >
           <Icon
             size={20}
