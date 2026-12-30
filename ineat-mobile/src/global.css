@@ -1,0 +1,57 @@
+@import 'tailwindcss';
+@import 'uniwind';
+
+/* Charte InEat « Marché frais », copiée pour l'app mobile. */
+@theme {
+  /* Surfaces */
+  --color-canvas: #f7f9f8;
+  --color-surface: #ffffff;
+
+  /* Neutres gris-vert */
+  --color-neutral-50: #f1f5f2;
+  --color-neutral-100: #e5ebe7;
+  --color-neutral-200: #d5ddd8;
+  --color-neutral-300: #b6c1ba;
+  --color-neutral-400: #86928a;
+  --color-neutral-500: #65716a;
+  --color-neutral-600: #4e5953;
+  --color-neutral-700: #38423c;
+  --color-neutral-800: #233029;
+  --color-neutral-900: #14231a;
+  --color-neutral-950: #0b140f;
+
+  /* Touche jaune (logo) */
+  --color-brand-50: #fff6dd;
+  --color-brand-100: #ffe3a3;
+  --color-brand-300: #f4bb5f;
+  --color-brand-500: #de9a2e;
+  --color-brand-800: #6b4a00;
+
+  /* Vert d'action */
+  --color-accent-50: #e8f5ec;
+  --color-accent-100: #cdebd7;
+  --color-accent-400: #3fa66b;
+  --color-accent-600: #1e7a4c;
+  --color-accent-700: #17633d;
+  --color-accent-800: #114a2e;
+
+  /* États */
+  --color-success-50: #ecf6ef;
+  --color-success-700: #1f5f38;
+  --color-warning-50: #fff3e3;
+  --color-warning-500: #e58a1f;
+  --color-warning-700: #a34e06;
+  --color-danger-50: #fdeceb;
+  --color-danger-600: #c93a30;
+  --color-danger-700: #a32b23;
+
+  /* Une police par graisse : React Native ne gère pas la version variable. */
+  --font-sans: 'Outfit_400Regular';
+  --font-sans-medium: 'Outfit_500Medium';
+  --font-sans-bold: 'Outfit_700Bold';
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 22px;
+}
