@@ -1,15 +1,11 @@
 import { useState } from 'react';
 import type { ReactElement } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 
+import { Button } from '@/components/button';
 import { INPUT_CLASS_NAME } from '@/components/form-fields';
 import { QuantityButton } from '@/components/quantity-button';
+import { WidgetCard } from '@/components/widget-card';
 import {
   formatNumber,
   formatQuantity,
@@ -51,82 +47,69 @@ export function ConsumeCard({
   };
 
   return (
-    <View className="gap-3 rounded-lg border border-neutral-200 bg-surface p-4">
-      <Text
-        accessibilityRole="header"
-        className="font-sans-bold text-xl text-neutral-900"
-      >
-        Vous en avez mangé ?
-      </Text>
-
-      {isCounted ? (
-        <View className="flex-row items-center gap-2">
-          <QuantityButton
-            symbol="−"
-            label="Diminuer la quantité consommée"
-            isDisabled={isBusy || count <= 1}
-            onPress={(): void => setCount(count - 1)}
+    <WidgetCard title="Vous en avez mangé ?">
+      <View className="gap-3">
+        {isCounted ? (
+          <View className="flex-row items-center gap-2">
+            <QuantityButton
+              action="decrease"
+              label="Diminuer la quantité consommée"
+              isDisabled={isBusy || count <= 1}
+              onPress={(): void => setCount(count - 1)}
+            />
+            <Text
+              accessibilityLabel={`Quantité consommée : ${formatNumber(quantity ?? 0)}`}
+              className="min-w-10 text-center font-sans-bold text-base text-neutral-900"
+            >
+              {formatNumber(quantity ?? 0)}
+            </Text>
+            <QuantityButton
+              action="increase"
+              label="Augmenter la quantité consommée"
+              isDisabled={isBusy || count >= available}
+              onPress={(): void => setCount(count + 1)}
+            />
+          </View>
+        ) : (
+          <TextInput
+            accessibilityLabel={`Quantité consommée en ${getUnitLabel(unitType)}`}
+            editable={!isBusy}
+            inputMode="decimal"
+            onChangeText={setInput}
+            placeholder={`Quantité en ${getUnitLabel(unitType)}`}
+            placeholderTextColorClassName="accent-neutral-500"
+            value={input}
+            className={INPUT_CLASS_NAME}
           />
+        )}
+        {isTooMuch && (
           <Text
-            accessibilityLabel={`Quantité consommée : ${formatNumber(quantity ?? 0)}`}
-            className="min-w-10 text-center font-sans-bold text-base text-neutral-900"
+            accessibilityLiveRegion="polite"
+            className="font-sans text-sm text-danger-700"
           >
-            {formatNumber(quantity ?? 0)}
+            {`Il vous reste ${formatQuantity(available, unitType)}.`}
           </Text>
-          <QuantityButton
-            symbol="+"
-            label="Augmenter la quantité consommée"
-            isDisabled={isBusy || count >= available}
-            onPress={(): void => setCount(count + 1)}
+        )}
+
+        <View className="flex-row gap-2">
+          <Button
+            label="Retirer du stock"
+            isBusy={isConsuming}
+            isDisabled={isDisabled}
+            onPress={(): void => {
+              if (quantity !== null) void consume(quantity);
+            }}
+            className="flex-1"
+          />
+          <Button
+            label="J’ai tout fini"
+            variant="secondary"
+            isDisabled={isBusy}
+            onPress={(): void => void consume(available)}
+            className="flex-1"
           />
         </View>
-      ) : (
-        <TextInput
-          accessibilityLabel={`Quantité consommée en ${getUnitLabel(unitType)}`}
-          editable={!isBusy}
-          inputMode="decimal"
-          onChangeText={setInput}
-          placeholder={`Quantité en ${getUnitLabel(unitType)}`}
-          placeholderTextColorClassName="accent-neutral-500"
-          value={input}
-          className={INPUT_CLASS_NAME}
-        />
-      )}
-      {isTooMuch && (
-        <Text
-          accessibilityLiveRegion="polite"
-          className="font-sans text-sm text-danger-700"
-        >
-          {`Il vous reste ${formatQuantity(available, unitType)}.`}
-        </Text>
-      )}
-
-      <View className="flex-row gap-2">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ busy: isConsuming, disabled: isDisabled }}
-          disabled={isDisabled}
-          onPress={(): void => {
-            if (quantity !== null) void consume(quantity);
-          }}
-          className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-md bg-accent-600 active:bg-accent-800 disabled:opacity-50"
-        >
-          {isConsuming && <ActivityIndicator color="#ffffff" />}
-          <Text className="font-sans-medium text-base text-surface">
-            Retirer du stock
-          </Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          disabled={isBusy}
-          onPress={(): void => void consume(available)}
-          className="h-12 flex-1 items-center justify-center rounded-md border border-neutral-300 bg-surface active:bg-neutral-100 disabled:opacity-50"
-        >
-          <Text className="font-sans-medium text-base text-neutral-900">
-            J’ai tout fini
-          </Text>
-        </Pressable>
       </View>
-    </View>
+    </WidgetCard>
   );
 }

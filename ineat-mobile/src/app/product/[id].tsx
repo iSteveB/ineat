@@ -1,6 +1,15 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import type { LucideIcon } from 'lucide-react-native';
+import CalendarX2 from 'lucide-react-native/icons/calendar-x-2';
+import Heart from 'lucide-react-native/icons/heart';
+import MapPin from 'lucide-react-native/icons/map-pin';
+import Package from 'lucide-react-native/icons/package';
+import PencilLine from 'lucide-react-native/icons/pencil-line';
+import SearchX from 'lucide-react-native/icons/search-x';
+import Trash2 from 'lucide-react-native/icons/trash-2';
+import TriangleAlert from 'lucide-react-native/icons/triangle-alert';
 import { useCallback, useEffect, useState } from 'react';
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -11,23 +20,42 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BackLink } from '@/components/back-link';
+import { Button } from '@/components/button';
 import { ConsumeCard } from '@/components/consume-card';
+import { EmptyState } from '@/components/empty-state';
+import { ErrorNotice } from '@/components/error-notice';
 import { ExpiryBadge } from '@/components/expiry-badge';
 import { NutriScore } from '@/components/nutri-score';
 import { ProductImage } from '@/components/product-image';
+import { ScoreRow } from '@/components/score-row';
 import { StockLotEditor } from '@/components/stock-lot-editor';
+import { WidgetCard } from '@/components/widget-card';
+import { detectAllergens } from '@/lib/allergens';
 import { getErrorMessage } from '@/lib/api';
-import { formatCurrency, formatFullDate } from '@/lib/format';
+import { COLORS } from '@/lib/colors';
+import { formatCurrency, formatNumericDate } from '@/lib/format';
 import {
   consumeProduct,
   formatQuantity,
   getExpiry,
   getStockItem,
+  getStorages,
+  NO_EXPIRY,
+  NO_STORAGE_LABEL,
   removeStockLot,
   setFavorite,
   updateStockLot,
 } from '@/lib/stock';
 import type { Expiry, StockItem, StockLot, StockLotChanges } from '@/lib/stock';
+
+const NUTRISCORE_LABELS: ReadonlyMap<string, string> = new Map<string, string>([
+  ['A', 'Excellentes qualités nutritionnelles'],
+  ['B', 'Bonnes qualités nutritionnelles'],
+  ['C', 'Qualités nutritionnelles moyennes'],
+  ['D', 'Qualités nutritionnelles insuffisantes'],
+  ['E', 'Mauvaises qualités nutritionnelles'],
+]);
 
 const ECOSCORE_LABELS: ReadonlyMap<string, string> = new Map<string, string>([
   ['A', 'Impact environnemental faible'],
@@ -38,27 +66,24 @@ const ECOSCORE_LABELS: ReadonlyMap<string, string> = new Map<string, string>([
 ]);
 
 const NOVA_LABELS: ReadonlyMap<string, string> = new Map<string, string>([
-  ['GROUP_1', 'Aliment peu ou pas transformé'],
-  ['GROUP_2', 'Ingrédient culinaire transformé'],
-  ['GROUP_3', 'Aliment transformé'],
-  ['GROUP_4', 'Aliment ultra-transformé'],
+  ['GROUP_1', 'Aliments non transformés ou transformés minimalement'],
+  ['GROUP_2', 'Ingrédients culinaires transformés'],
+  ['GROUP_3', 'Aliments transformés'],
+  ['GROUP_4', 'Produits et boissons ultra-transformés'],
 ]);
 
-interface CardProps {
-  title: string;
-  children: ReactNode;
+const UNKNOWN_LABEL = 'Information non disponible';
+
+interface PillProps {
+  icon: LucideIcon;
+  label: string;
 }
 
-function Card({ title, children }: CardProps): ReactElement {
+function Pill({ icon: Icon, label }: PillProps): ReactElement {
   return (
-    <View className="gap-3 rounded-lg border border-neutral-200 bg-surface p-4">
-      <Text
-        accessibilityRole="header"
-        className="font-sans-bold text-xl text-neutral-900"
-      >
-        {title}
-      </Text>
-      {children}
+    <View className="flex-row items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1">
+      <Icon size={16} color={COLORS.neutral900} />
+      <Text className="font-sans-medium text-sm text-neutral-900">{label}</Text>
     </View>
   );
 }
@@ -169,6 +194,7 @@ export default function ProductScreen(): ReactElement {
   const renderLot = (
     current: StockItem,
     lot: StockLot,
+    index: number,
     now: Date,
   ): ReactElement => {
     const { product } = current;
@@ -177,39 +203,40 @@ export default function ProductScreen(): ReactElement {
       product.category?.slug,
       now,
     );
+    const quantity: string = formatQuantity(lot.quantity, product.unitType);
     const details: [string, string][] = [
-      ['Acheté le', formatFullDate(lot.purchaseDate)],
+      ['Acheté le', formatNumericDate(lot.purchaseDate)],
       [
         'Péremption',
         lot.expiryDate
-          ? `${formatFullDate(lot.expiryDate)}${lot.expiryDateSource === 'ESTIMATED' ? ' (estimée)' : ''}`
+          ? `${formatNumericDate(lot.expiryDate)}${lot.expiryDateSource === 'ESTIMATED' ? ' (estimée)' : ''}`
           : (expiry?.label ?? 'Non renseignée'),
       ],
-      ['Rangement', lot.storageLocation || 'Non renseigné'],
-      [
-        'Prix payé',
-        typeof lot.purchasePrice === 'number'
-          ? formatCurrency(lot.purchasePrice)
-          : 'Non renseigné',
-      ],
     ];
+    if (lot.storageLocation) details.push(['Rangement', lot.storageLocation]);
     if (lot.notes) details.push(['Notes', lot.notes]);
 
     return (
-      <View
-        key={lot.id}
-        className="gap-3 rounded-md border border-neutral-200 p-3"
-      >
-        <View className="min-h-7 flex-row items-center justify-between gap-3">
-          <Text className="font-sans-medium text-base text-neutral-900">
-            {formatQuantity(lot.quantity, product.unitType)}
+      <View key={lot.id} className="rounded-md border border-neutral-200 p-3">
+        <View className="flex-row items-baseline justify-between gap-3">
+          <Text className="flex-1 font-sans-medium text-base text-neutral-900">
+            {current.lots.length > 1 ? `Achat ${index + 1}` : quantity}
+            {current.lots.length > 1 && (
+              <Text className="font-sans text-neutral-600">
+                {` · ${quantity}`}
+              </Text>
+            )}
           </Text>
-          {expiry !== null && <ExpiryBadge expiry={expiry} />}
+          <Text className="font-sans-medium text-sm text-neutral-900">
+            {typeof lot.purchasePrice === 'number'
+              ? formatCurrency(lot.purchasePrice)
+              : 'Prix non renseigné'}
+          </Text>
         </View>
-        <View className="gap-1">
+        <View className="mt-2 gap-1">
           {details.map(([label, value]: [string, string]): ReactElement => (
             <View key={label} className="flex-row gap-3">
-              <Text className="w-24 font-sans text-sm text-neutral-600">
+              <Text className="w-22 font-sans text-sm text-neutral-600">
                 {label}
               </Text>
               <Text className="flex-1 font-sans text-sm text-neutral-900">
@@ -218,88 +245,105 @@ export default function ProductScreen(): ReactElement {
             </View>
           ))}
         </View>
-        <View className="flex-row gap-2">
-          <Pressable
-            accessibilityRole="button"
-            disabled={isBusy}
+        <View className="mt-3 flex-row gap-2 border-t border-neutral-200 pt-3">
+          <Button
+            label="Modifier"
+            icon={PencilLine}
+            variant="secondary"
+            size="sm"
+            isDisabled={isBusy}
             onPress={(): void => setEditedLotId(lot.id)}
-            className="h-11 flex-1 items-center justify-center rounded-md border border-neutral-300 bg-surface active:bg-neutral-100 disabled:opacity-50"
-          >
-            <Text className="font-sans-medium text-sm text-neutral-900">
-              Modifier
-            </Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            disabled={isBusy}
+            className="flex-1"
+          />
+          <Button
+            label="Supprimer"
+            icon={Trash2}
+            variant="error"
+            size="sm"
+            isDisabled={isBusy}
             onPress={(): void => confirmRemoval(current, lot)}
-            className="h-11 flex-1 items-center justify-center rounded-md border border-danger-600 bg-surface active:bg-danger-50 disabled:opacity-50"
-          >
-            <Text className="font-sans-medium text-sm text-danger-700">
-              Supprimer
-            </Text>
-          </Pressable>
+            className="flex-1"
+          />
         </View>
       </View>
     );
   };
 
   const renderItem = (current: StockItem): ReactElement => {
-    const { product } = current;
+    const { product, lots } = current;
     const now = new Date();
-    const expiry: Expiry | null = getExpiry(
-      current.expiryDate,
-      product.category?.slug,
-      now,
+    const expiry: Expiry =
+      getExpiry(current.expiryDate, product.category?.slug, now) ?? NO_EXPIRY;
+    const allergens: string[] = product.ingredients
+      ? detectAllergens(product.ingredients)
+      : [];
+    const totalPrice: number = lots.reduce(
+      (total: number, { purchasePrice }: StockLot): number =>
+        total + (purchasePrice ?? 0),
+      0,
     );
-    const ecoscoreLabel: string | undefined = ECOSCORE_LABELS.get(
-      product.ecoscore ?? '',
-    );
-    const novaLabel: string | undefined = NOVA_LABELS.get(
-      product.novascore ?? '',
-    );
-    const hasScores: boolean =
-      Boolean(product.nutriscore) ||
-      ecoscoreLabel !== undefined ||
-      novaLabel !== undefined;
 
     return (
       <>
-        <View className="flex-row items-center gap-4 px-2">
+        <View className="card gap-4 p-4">
           <ProductImage
-            name={product.name}
             imageUrl={product.imageUrl}
-            isLarge
+            categorySlug={product.category?.slug}
+            size="lg"
           />
-          <View className="flex-1 items-start gap-1">
-            <Text
-              accessibilityRole="header"
-              className="font-sans-bold text-xl text-neutral-900"
-            >
-              {product.name}
-            </Text>
-            {product.brand ? (
-              <Text className="font-sans text-base text-neutral-600">
-                {product.brand}
+          <View className="gap-3">
+            <View>
+              <Text
+                accessibilityRole="header"
+                className="type-h1 text-neutral-900"
+              >
+                {product.name}
               </Text>
-            ) : null}
-            <Text className="font-sans-medium text-base text-neutral-900">
-              {`${formatQuantity(current.quantity, product.unitType)} en stock`}
-            </Text>
-            {expiry !== null && <ExpiryBadge expiry={expiry} />}
+              {product.brand ? (
+                <Text className="font-sans text-base text-neutral-600">
+                  {product.brand}
+                </Text>
+              ) : null}
+            </View>
+            <View className="flex-row flex-wrap gap-2">
+              <Pill
+                icon={Package}
+                label={formatQuantity(current.quantity, product.unitType)}
+              />
+              {getStorages(current)
+                .filter(
+                  (storage: string): boolean => storage !== NO_STORAGE_LABEL,
+                )
+                .map((storage: string): ReactElement => (
+                  <Pill key={storage} icon={MapPin} label={storage} />
+                ))}
+            </View>
+            <View className="flex-row flex-wrap items-center gap-x-3 gap-y-1">
+              <ExpiryBadge expiry={expiry} />
+              {current.expiryDate ? (
+                <Text className="font-sans text-sm text-neutral-700">
+                  {`Péremption le ${formatNumericDate(current.expiryDate)}`}
+                </Text>
+              ) : null}
+            </View>
           </View>
         </View>
 
-        {expiry?.level === 'EXPIRED' && (
-          <View className="gap-1 rounded-lg bg-warning-50 p-4">
-            <Text className="font-sans-medium text-base text-warning-700">
-              Ce produit a dépassé sa date
-            </Text>
-            <Text className="font-sans text-sm text-warning-700">
-              Regardez l’emballage : s’il indique « à consommer de préférence
-              avant », il est souvent encore bon. S’il indique « à consommer
-              jusqu’au », mieux vaut ne pas le manger.
-            </Text>
+        {expiry.level === 'EXPIRED' && (
+          <View className="flex-row gap-3 rounded-lg bg-warning-50 p-4">
+            <View className="pt-0.5">
+              <CalendarX2 size={20} color={COLORS.warning700} />
+            </View>
+            <View className="flex-1 gap-1">
+              <Text className="font-sans-medium text-base text-warning-700">
+                Ce produit a dépassé sa date
+              </Text>
+              <Text className="font-sans text-sm text-neutral-700">
+                Regardez l’emballage : s’il indique « à consommer de préférence
+                avant », il est souvent encore bon. S’il indique « à consommer
+                jusqu’au », mieux vaut ne pas le manger.
+              </Text>
+            </View>
           </View>
         )}
 
@@ -312,43 +356,80 @@ export default function ProductScreen(): ReactElement {
           }
         />
 
-        <Card
-          title={
-            current.lots.length === 1
-              ? 'Votre achat'
-              : `Vos ${current.lots.length} achats`
-          }
-        >
-          {current.lots.map((lot: StockLot): ReactElement =>
-            renderLot(current, lot, now),
-          )}
-        </Card>
-
-        {hasScores && (
-          <Card title="Scores">
+        <WidgetCard title="Scores">
+          <View className="flex-row items-center gap-4 pb-3">
             {product.nutriscore ? (
-              <View className="flex-row">
-                <NutriScore score={product.nutriscore} />
-              </View>
-            ) : null}
-            {ecoscoreLabel !== undefined && (
-              <Text className="font-sans text-base text-neutral-700">
-                {`${ecoscoreLabel} (Eco-Score ${product.ecoscore})`}
+              <NutriScore score={product.nutriscore} />
+            ) : (
+              <Text className="rounded-md bg-neutral-100 px-3 py-2 font-sans-medium text-sm text-neutral-700">
+                Nutri-Score inconnu
               </Text>
             )}
-            {novaLabel !== undefined && (
-              <Text className="font-sans text-base text-neutral-700">
-                {`${novaLabel} (NOVA ${product.novascore?.slice(-1)})`}
-              </Text>
-            )}
-          </Card>
-        )}
+            <Text className="flex-1 font-sans text-sm text-neutral-700">
+              {NUTRISCORE_LABELS.get(product.nutriscore ?? '') ?? UNKNOWN_LABEL}
+            </Text>
+          </View>
+          <ScoreRow
+            type="eco"
+            title="Environnement"
+            detail={
+              ECOSCORE_LABELS.get(product.ecoscore ?? '') ?? UNKNOWN_LABEL
+            }
+            score={product.ecoscore}
+          />
+          <ScoreRow
+            type="nova"
+            title="Transformation (NOVA)"
+            detail={NOVA_LABELS.get(product.novascore ?? '') ?? UNKNOWN_LABEL}
+            score={product.novascore}
+          />
+        </WidgetCard>
 
         {product.ingredients ? (
-          <Card title="Ingrédients">
+          <WidgetCard
+            title="Ingrédients"
+            subtitle="Par ordre décroissant de poids dans le produit."
+          >
             <Ingredients text={product.ingredients} />
-          </Card>
+            {allergens.length > 0 && (
+              <View className="mt-4 flex-row gap-2 rounded-md bg-warning-50 p-3">
+                <View className="pt-0.5">
+                  <TriangleAlert size={16} color={COLORS.warning700} />
+                </View>
+                <Text className="flex-1 font-sans text-sm text-warning-700">
+                  <Text className="font-sans-medium">
+                    {'Allergènes possibles : '}
+                  </Text>
+                  {`${allergens.join(', ')}. `}
+                  <Text className="text-neutral-700">
+                    Vérifiez toujours l’étiquette.
+                  </Text>
+                </Text>
+              </View>
+            )}
+          </WidgetCard>
         ) : null}
+
+        <WidgetCard
+          title="Achats"
+          subtitle={
+            lots.length > 1
+              ? [
+                  `${lots.length} achats`,
+                  `${formatQuantity(current.quantity, product.unitType)} au total`,
+                  totalPrice > 0 ? formatCurrency(totalPrice) : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')
+              : undefined
+          }
+        >
+          <View className="gap-3">
+            {lots.map((lot: StockLot, index: number): ReactElement =>
+              renderLot(current, lot, index, now),
+            )}
+          </View>
+        </WidgetCard>
       </>
     );
   };
@@ -358,90 +439,67 @@ export default function ProductScreen(): ReactElement {
   );
 
   return (
-    <View className="flex-1 bg-canvas" style={{ paddingTop: insets.top }}>
-      <View className="h-12 flex-row items-center justify-between px-3">
-        <Pressable
-          accessibilityRole="button"
-          onPress={(): void => router.back()}
-          className="h-12 justify-center px-3"
-        >
-          <Text className="font-sans-medium text-base text-accent-700">
-            Retour
-          </Text>
-        </Pressable>
-        {item ? (
-          <Pressable
-            accessibilityLabel="Favori"
-            accessibilityRole="switch"
-            accessibilityState={{ checked: item.isFavorite, disabled: isBusy }}
-            disabled={isBusy}
-            onPress={(): void => void toggleFavorite(item)}
-            className="size-12 items-center justify-center"
-          >
-            <Text
-              className={`text-3xl ${item.isFavorite ? 'text-danger-600' : 'text-neutral-500'}`}
-            >
-              {item.isFavorite ? '♥' : '♡'}
-            </Text>
-          </Pressable>
-        ) : null}
-      </View>
-
-      {error !== null && (
-        <View
-          accessibilityRole="alert"
-          accessibilityLiveRegion="polite"
-          className="mx-6 mb-3 rounded-md bg-danger-50 p-3"
-        >
-          <Text className="font-sans text-base text-danger-700">{error}</Text>
-        </View>
-      )}
-
-      {item === undefined && (
-        <View className="flex-1 items-center justify-center px-6">
-          {error === null ? (
-            <ActivityIndicator size="large" color="#1e7a4c" />
-          ) : (
+    <View className="flex-1 bg-canvas">
+      <ScrollView
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
+        contentContainerClassName="gap-4 p-4"
+        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+      >
+        <View className="flex-row items-center justify-between gap-3">
+          <BackLink label="Retour" />
+          {item ? (
             <Pressable
-              accessibilityRole="button"
-              onPress={(): void => {
-                setError(null);
-                void loadItem();
+              accessibilityLabel="Favori"
+              accessibilityRole="switch"
+              accessibilityState={{
+                checked: item.isFavorite,
+                disabled: isBusy,
               }}
-              className="h-12 items-center justify-center rounded-md bg-accent-600 px-5 active:bg-accent-800"
+              disabled={isBusy}
+              onPress={(): void => void toggleFavorite(item)}
+              className={`size-11 items-center justify-center rounded-md border bg-surface shadow-xs active:bg-neutral-100 disabled:opacity-50 ${
+                item.isFavorite ? 'border-danger-600' : 'border-neutral-300'
+              }`}
             >
-              <Text className="font-sans-medium text-base text-surface">
-                Réessayer
-              </Text>
+              <Heart
+                size={20}
+                color={item.isFavorite ? COLORS.danger600 : COLORS.neutral900}
+                fill={item.isFavorite ? COLORS.danger600 : 'none'}
+              />
             </Pressable>
-          )}
+          ) : null}
         </View>
-      )}
 
-      {item === null && (
-        <View className="flex-1 justify-center gap-2 px-6">
-          <Text
-            accessibilityRole="header"
-            className="text-center font-sans-bold text-xl text-neutral-900"
-          >
-            Produit introuvable
-          </Text>
-          <Text className="text-center font-sans text-base text-neutral-600">
-            Il a peut-être déjà été retiré de votre stock.
-          </Text>
-        </View>
-      )}
-
-      {item ? (
-        <ScrollView
-          automaticallyAdjustKeyboardInsets
-          keyboardShouldPersistTaps="handled"
-          contentContainerClassName="gap-4 px-4"
-          contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
-        >
-          {renderItem(item)}
-        </ScrollView>
-      ) : null}
+        {error !== null && (
+          <ErrorNotice
+            message={error}
+            onRetry={
+              item === undefined
+                ? (): void => {
+                    setError(null);
+                    void loadItem();
+                  }
+                : undefined
+            }
+          />
+        )}
+        {item === undefined && error === null && (
+          <ActivityIndicator
+            size="large"
+            color={COLORS.accent600}
+            className="py-16"
+          />
+        )}
+        {item === null && (
+          <EmptyState
+            icon={SearchX}
+            title="Produit introuvable"
+            description="Il a peut-être déjà été retiré de votre stock."
+          />
+        )}
+        {item ? renderItem(item) : null}
+      </ScrollView>
 
       {item && editedLot !== undefined && (
         <StockLotEditor

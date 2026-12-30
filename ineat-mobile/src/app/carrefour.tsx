@@ -1,7 +1,12 @@
 import { useRouter } from 'expo-router';
+import CircleCheck from 'lucide-react-native/icons/circle-check';
+import FileText from 'lucide-react-native/icons/file-text';
+import ListChecks from 'lucide-react-native/icons/list-checks';
+import RefreshCw from 'lucide-react-native/icons/refresh-cw';
+import ShieldCheck from 'lucide-react-native/icons/shield-check';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import type {
@@ -9,6 +14,9 @@ import type {
   WebViewNavigation,
 } from 'react-native-webview';
 
+import { BackLink } from '@/components/back-link';
+import { Button } from '@/components/button';
+import { ErrorNotice } from '@/components/error-notice';
 import { ApiError, getErrorMessage } from '@/lib/api';
 import { authClient } from '@/lib/auth-client';
 import {
@@ -22,6 +30,7 @@ import {
   saveKnownInvoices,
 } from '@/lib/carrefour';
 import type { CarrefourMessage, CarrefourPage } from '@/lib/carrefour';
+import { COLORS } from '@/lib/colors';
 import { importInvoicePdf, waitForInvoice } from '@/lib/invoices';
 import type { ImportedInvoice } from '@/lib/invoices';
 
@@ -258,26 +267,18 @@ export default function CarrefourScreen(): ReactElement {
       className="flex-1 bg-canvas"
       style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
     >
-      <View className="h-12 flex-row items-center px-3">
-        <Pressable
-          accessibilityRole="button"
-          onPress={(): void => router.back()}
-          className="h-12 justify-center px-3"
-        >
-          <Text className="font-sans-medium text-base text-accent-700">
-            Retour
-          </Text>
-        </Pressable>
+      <View className="px-4 pt-2">
+        <BackLink label="Retour" />
       </View>
 
       <View className="flex-1">
         {hasWebView && (
           <View className={showWebsite ? 'flex-1' : 'flex-1 opacity-0'}>
             {showWebsite && (
-              <View className="gap-1 px-6 pb-4">
+              <View className="gap-0.5 px-4 pb-4">
                 <Text
                   accessibilityRole="header"
-                  className="font-sans-bold text-xl text-neutral-900"
+                  className="type-h2 text-neutral-900"
                 >
                   {TITLES[phase]}
                 </Text>
@@ -287,15 +288,12 @@ export default function CarrefourScreen(): ReactElement {
                     : 'Aucune facture n’a été trouvée. Terminez ce que la page demande, puis réessayez.'}
                 </Text>
                 {phase === 'attention' && (
-                  <Pressable
-                    accessibilityRole="button"
+                  <Button
+                    label="Réessayer"
+                    icon={RefreshCw}
                     onPress={openCarrefour}
-                    className="mt-2 h-12 items-center justify-center rounded-md bg-accent-600 active:bg-accent-800"
-                  >
-                    <Text className="font-sans-medium text-base text-surface">
-                      Réessayer
-                    </Text>
-                  </Pressable>
+                    className="mt-2"
+                  />
                 )}
               </View>
             )}
@@ -314,83 +312,91 @@ export default function CarrefourScreen(): ReactElement {
         )}
 
         {!showWebsite && (
-          <View className="absolute inset-0 justify-center gap-6 bg-canvas px-6">
-            {isWorking && <ActivityIndicator size="large" color="#1e7a4c" />}
-            <View className="gap-2" accessibilityLiveRegion="polite">
-              <Text
-                accessibilityRole="header"
-                className="text-center font-sans-bold text-3xl text-neutral-900"
-              >
-                {TITLES[phase]}
-              </Text>
-              {phase === 'intro' && (
-                <Text className="text-center font-sans text-base text-neutral-600">
-                  Connectez-vous une fois sur le site de Carrefour. InEat y
-                  récupère ensuite vos factures, en commençant par la plus
-                  récente. Votre mot de passe n’est jamais transmis à InEat.
-                </Text>
-              )}
-              {phase === 'importing' && (
-                <Text className="text-center font-sans text-base text-neutral-600">
-                  {`${progress}\n${step}`.trim()}
-                </Text>
-              )}
-              {phase === 'importing' && (
-                <Text className="text-center font-sans text-base text-neutral-600">
-                  Cela peut prendre quelques minutes. L’analyse continue même si
-                  vous quittez cet écran.
-                </Text>
-              )}
-              {phase === 'done' && summary !== '' && (
-                <Text className="text-center font-sans text-base text-neutral-600">
-                  {summary}
-                </Text>
-              )}
-            </View>
-            {phase === 'done' && error !== null && (
+          <View className="absolute inset-0 justify-center bg-canvas px-4">
+            <View className="card items-center gap-3 px-6 py-10">
               <View
-                accessibilityRole="alert"
-                className="rounded-md bg-danger-50 p-3"
-              >
-                <Text className="font-sans text-base text-danger-700">
-                  {error}
-                </Text>
-              </View>
-            )}
-            {hasImported && (
-              <Pressable
-                accessibilityRole="button"
-                onPress={reviewProducts}
-                className="h-12 items-center justify-center rounded-md bg-accent-600 active:bg-accent-800"
-              >
-                <Text className="font-sans-medium text-base text-surface">
-                  Vérifier les produits
-                </Text>
-              </Pressable>
-            )}
-            {(phase === 'intro' || phase === 'done') && (
-              <Pressable
-                accessibilityRole="button"
-                onPress={openCarrefour}
-                className={`h-12 items-center justify-center rounded-md ${
-                  hasImported
-                    ? 'border border-neutral-300 bg-surface active:bg-neutral-100'
-                    : 'bg-accent-600 active:bg-accent-800'
+                className={`size-14 items-center justify-center rounded-lg ${
+                  hasImported ? 'bg-success-50' : 'bg-accent-50'
                 }`}
               >
+                {isWorking ? (
+                  <ActivityIndicator size="large" color={COLORS.accent600} />
+                ) : hasImported ? (
+                  <CircleCheck size={28} color={COLORS.success700} />
+                ) : (
+                  <FileText size={28} color={COLORS.accent800} />
+                )}
+              </View>
+              <View
+                className="items-center gap-2"
+                accessibilityLiveRegion="polite"
+              >
                 <Text
-                  className={`font-sans-medium text-base ${
-                    hasImported ? 'text-neutral-900' : 'text-surface'
-                  }`}
+                  accessibilityRole="header"
+                  className="type-h2 text-center text-neutral-900"
                 >
-                  {phase === 'intro'
-                    ? 'Continuer vers Carrefour'
-                    : error !== null
-                      ? 'Réessayer'
-                      : 'Chercher d’autres factures'}
+                  {TITLES[phase]}
                 </Text>
-              </Pressable>
-            )}
+                {phase === 'intro' && (
+                  <Text className="text-center font-sans text-base text-neutral-700">
+                    Connectez-vous une fois sur le site de Carrefour. InEat y
+                    récupère ensuite vos factures, en commençant par la plus
+                    récente.
+                  </Text>
+                )}
+                {phase === 'importing' && (
+                  <Text className="text-center font-sans-medium text-base text-neutral-900">
+                    {`${progress}\n${step}`.trim()}
+                  </Text>
+                )}
+                {phase === 'importing' && (
+                  <Text className="text-center font-sans text-sm text-neutral-600">
+                    Cela peut prendre quelques minutes. L’analyse continue même
+                    si vous quittez cet écran.
+                  </Text>
+                )}
+                {phase === 'done' && summary !== '' && (
+                  <Text className="text-center font-sans text-base text-neutral-700">
+                    {summary}
+                  </Text>
+                )}
+              </View>
+              {phase === 'intro' && (
+                <View className="flex-row gap-2 self-stretch rounded-md bg-accent-50 p-3">
+                  <View className="pt-0.5">
+                    <ShieldCheck size={16} color={COLORS.accent800} />
+                  </View>
+                  <Text className="flex-1 font-sans text-sm text-accent-800">
+                    Votre mot de passe n’est jamais transmis à InEat.
+                  </Text>
+                </View>
+              )}
+              {phase === 'done' && error !== null && (
+                <ErrorNotice message={error} className="self-stretch" />
+              )}
+              {(phase === 'intro' || phase === 'done') && (
+                <View className="mt-2 gap-3 self-stretch">
+                  {hasImported && (
+                    <Button
+                      label="Vérifier les produits"
+                      icon={ListChecks}
+                      onPress={reviewProducts}
+                    />
+                  )}
+                  <Button
+                    label={
+                      phase === 'intro'
+                        ? 'Continuer vers Carrefour'
+                        : error !== null
+                          ? 'Réessayer'
+                          : 'Chercher d’autres factures'
+                    }
+                    variant={hasImported ? 'secondary' : 'primary'}
+                    onPress={openCarrefour}
+                  />
+                </View>
+              )}
+            </View>
           </View>
         )}
       </View>

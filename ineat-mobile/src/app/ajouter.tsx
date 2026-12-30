@@ -1,0 +1,85 @@
+import { useFocusEffect, useRouter } from 'expo-router';
+import FileText from 'lucide-react-native/icons/file-text';
+import PencilLine from 'lucide-react-native/icons/pencil-line';
+import ScanLine from 'lucide-react-native/icons/scan-line';
+import { useCallback, useState } from 'react';
+import type { ReactElement } from 'react';
+import { ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { AddMethodCard } from '@/components/add-method-card';
+import { BackLink } from '@/components/back-link';
+import { ErrorNotice } from '@/components/error-notice';
+import { PendingInvoiceList } from '@/components/pending-invoice-list';
+import { getErrorMessage } from '@/lib/api';
+import { listPendingInvoices } from '@/lib/invoice-review';
+import type { PendingInvoice } from '@/lib/invoice-review';
+
+export default function AddProductScreen(): ReactElement {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const [invoices, setInvoices] = useState<PendingInvoice[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadInvoices = useCallback(async (): Promise<void> => {
+    try {
+      setInvoices(await listPendingInvoices());
+      setError(null);
+    } catch (loadError) {
+      setError(getErrorMessage(loadError));
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback((): void => {
+      void loadInvoices();
+    }, [loadInvoices]),
+  );
+
+  return (
+    <ScrollView
+      className="flex-1 bg-canvas"
+      contentContainerClassName="gap-4 p-4"
+      contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+    >
+      <BackLink label="Retour" />
+
+      <View>
+        <Text accessibilityRole="header" className="type-h1 text-neutral-900">
+          Ajouter un produit
+        </Text>
+        <Text className="font-sans text-base text-neutral-600">
+          Choisissez comment ajouter vos courses.
+        </Text>
+      </View>
+
+      {error !== null && (
+        <ErrorNotice
+          message={error}
+          onRetry={(): void => void loadInvoices()}
+        />
+      )}
+      {invoices.length > 0 && <PendingInvoiceList invoices={invoices} />}
+
+      <View className="gap-3">
+        <AddMethodCard
+          icon={FileText}
+          title="Récupérer mes courses Carrefour"
+          description="InEat va chercher vos nouvelles factures dans votre compte Carrefour, pour tout ajouter d’un coup."
+          isRecommended
+          onPress={(): void => router.push('/carrefour')}
+        />
+        <AddMethodCard
+          icon={ScanLine}
+          title="Scanner un code-barres"
+          description="Le nom, le Nutri-Score et une date estimée seront remplis automatiquement."
+        />
+        <AddMethodCard
+          icon={PencilLine}
+          title="Rechercher ou saisir un produit"
+          description="Recherchez un produit par son nom ou saisissez ses informations."
+        />
+      </View>
+    </ScrollView>
+  );
+}

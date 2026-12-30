@@ -1,18 +1,19 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import CircleCheck from 'lucide-react-native/icons/circle-check';
+import Package from 'lucide-react-native/icons/package';
+import Plus from 'lucide-react-native/icons/plus';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  SectionList,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, SectionList, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BackLink } from '@/components/back-link';
+import { Button } from '@/components/button';
+import { ErrorNotice } from '@/components/error-notice';
 import { InvoiceItemEditor } from '@/components/invoice-item-editor';
 import { InvoiceItemRow } from '@/components/invoice-item-row';
 import { getErrorMessage } from '@/lib/api';
+import { COLORS } from '@/lib/colors';
 import { countProducts, formatDate } from '@/lib/format';
 import {
   addItemsToStock,
@@ -264,80 +265,53 @@ export default function InvoiceReviewScreen(): ReactElement {
       className="flex-1 bg-canvas"
       style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
     >
-      <View className="h-12 flex-row items-center px-3">
-        <Pressable
-          accessibilityRole="button"
-          onPress={(): void => router.back()}
-          className="h-12 justify-center px-3"
-        >
-          <Text className="font-sans-medium text-base text-accent-700">
-            Retour
-          </Text>
-        </Pressable>
+      <View className="px-4 pt-2">
+        <BackLink label="Retour" />
       </View>
 
       {error !== null && (
-        <View
-          accessibilityRole="alert"
-          accessibilityLiveRegion="polite"
-          className="mx-6 mb-3 rounded-md bg-danger-50 p-3"
-        >
-          <Text className="font-sans text-base text-danger-700">{error}</Text>
-        </View>
+        <ErrorNotice
+          message={error}
+          onRetry={invoice === null ? loadInvoice : undefined}
+          className="mx-4 mb-3"
+        />
       )}
 
-      {invoice === null && (
-        <View className="flex-1 items-center justify-center px-6">
-          {error === null ? (
-            <ActivityIndicator size="large" color="#1e7a4c" />
-          ) : (
-            <Pressable
-              accessibilityRole="button"
-              onPress={loadInvoice}
-              className="h-12 items-center justify-center rounded-md bg-accent-600 px-5 active:bg-accent-800"
-            >
-              <Text className="font-sans-medium text-base text-surface">
-                Réessayer
-              </Text>
-            </Pressable>
-          )}
+      {invoice === null && error === null && (
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator size="large" color={COLORS.accent600} />
         </View>
       )}
 
       {isDone && (
-        <View className="flex-1 justify-center gap-6 px-6">
-          <View className="gap-2">
+        <View className="flex-1 justify-center px-4">
+          <View className="card items-center gap-3 px-6 py-12">
+            <View className="size-14 items-center justify-center rounded-lg bg-success-50">
+              <CircleCheck size={28} color={COLORS.success700} />
+            </View>
             <Text
               accessibilityRole="header"
-              className="text-center font-sans-bold text-3xl text-neutral-900"
+              className="type-h2 text-center text-neutral-900"
             >
               Vos courses sont rangées
             </Text>
-            <Text className="text-center font-sans text-base text-neutral-600">
+            <Text className="text-center font-sans text-base text-neutral-700">
               {addedCount === 0
                 ? 'Tous les produits de cette facture sont déjà traités.'
                 : `${countProducts(addedCount)} ${addedCount === 1 ? 'ajouté' : 'ajoutés'} à votre stock.`}
             </Text>
-          </View>
-          <View className="gap-3">
-            <Pressable
-              accessibilityRole="button"
-              onPress={(): void => router.dismissTo('/stock')}
-              className="h-12 items-center justify-center rounded-md bg-accent-600 active:bg-accent-800"
-            >
-              <Text className="font-sans-medium text-base text-surface">
-                Voir mon stock
-              </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              onPress={(): void => router.back()}
-              className="h-12 items-center justify-center rounded-md border border-neutral-300 bg-surface active:bg-neutral-100"
-            >
-              <Text className="font-sans-medium text-base text-neutral-900">
-                Terminer
-              </Text>
-            </Pressable>
+            <View className="mt-2 gap-3 self-stretch">
+              <Button
+                label="Voir mon stock"
+                icon={Package}
+                onPress={(): void => router.dismissTo('/stock')}
+              />
+              <Button
+                label="Terminer"
+                variant="secondary"
+                onPress={(): void => router.back()}
+              />
+            </View>
           </View>
         </View>
       )}
@@ -350,10 +324,10 @@ export default function InvoiceReviewScreen(): ReactElement {
             stickySectionHeadersEnabled={false}
             contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
             ListHeaderComponent={
-              <View className="gap-1 px-2 pb-2">
+              <View className="pb-2">
                 <Text
                   accessibilityRole="header"
-                  className="font-sans-bold text-3xl text-neutral-900"
+                  className="type-h1 text-neutral-900"
                 >
                   {invoice?.merchantName ?? 'Vos courses'}
                 </Text>
@@ -374,7 +348,7 @@ export default function InvoiceReviewScreen(): ReactElement {
             }): ReactElement => (
               <Text
                 accessibilityRole="header"
-                className="px-2 pb-2 pt-4 font-sans-bold text-xl text-neutral-900"
+                className="type-h2 pb-3 pt-3 text-neutral-900"
               >
                 {`${section.title} (${section.data.length})`}
               </Text>
@@ -405,26 +379,20 @@ export default function InvoiceReviewScreen(): ReactElement {
               </View>
             )}
           />
-          <View className="border-t border-neutral-200 bg-surface px-6 py-3">
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{
-                busy: isAdding,
-                disabled: isAdding || selectedIds.size === 0,
-              }}
-              disabled={isAdding || selectedIds.size === 0}
-              onPress={addToStock}
-              className="h-12 flex-row items-center justify-center gap-2 rounded-md bg-accent-600 active:bg-accent-800 disabled:opacity-50"
-            >
-              {isAdding && <ActivityIndicator color="#ffffff" />}
-              <Text className="font-sans-medium text-base text-surface">
-                {isAdding
+          <View className="border-t border-neutral-200 bg-surface px-4 py-3">
+            <Button
+              label={
+                isAdding
                   ? 'Ajout en cours…'
                   : selectedIds.size === 0
                     ? 'Cochez les produits à ajouter'
-                    : `Ajouter ${countProducts(selectedIds.size)} au stock`}
-              </Text>
-            </Pressable>
+                    : `Ajouter ${countProducts(selectedIds.size)} au stock`
+              }
+              icon={Plus}
+              isBusy={isAdding}
+              isDisabled={selectedIds.size === 0}
+              onPress={(): void => void addToStock()}
+            />
           </View>
         </>
       )}

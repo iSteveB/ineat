@@ -1,35 +1,57 @@
+import Package from 'lucide-react-native/icons/package';
 import type { ReactElement } from 'react';
-import { Image, Text, View } from 'react-native';
+import { Image, View } from 'react-native';
+import type { ImageSourcePropType } from 'react-native';
+
+import produceImage from '@/assets/images/fruits-et-legumes.png';
+import meatImage from '@/assets/images/viandes-et-poissons.png';
+import { COLORS } from '@/lib/colors';
 
 interface ProductImageProps {
-  name: string;
   imageUrl: string | null | undefined;
-  isLarge?: boolean;
+  categorySlug?: string | null;
+  size?: 'sm' | 'md' | 'lg';
 }
 
-/** Photo du produit, ou son initiale quand il n'en a pas. */
+const CATEGORY_IMAGES: ReadonlyMap<string, ImageSourcePropType> = new Map<
+  string,
+  ImageSourcePropType
+>([
+  ['fruits-et-legumes', produceImage],
+  ['viandes-et-poissons', meatImage],
+]);
+
+const SIZES = {
+  sm: { className: 'size-12 rounded-md', icon: 20 },
+  md: { className: 'size-14 rounded-md', icon: 24 },
+  lg: { className: 'size-28 rounded-lg', icon: 48 },
+} as const;
+
+/** Photo du produit, sinon l'illustration de sa catégorie, sinon un colis. */
 export function ProductImage({
-  name,
   imageUrl,
-  isLarge = false,
+  categorySlug,
+  size = 'md',
 }: ProductImageProps): ReactElement {
-  const size: string = isLarge ? 'size-28' : 'size-14';
-  return imageUrl ? (
-    <Image
-      source={{ uri: imageUrl }}
-      accessibilityIgnoresInvertColors
-      resizeMode="contain"
-      className={`rounded-md bg-surface ${size}`}
-    />
-  ) : (
+  const { className, icon } = SIZES[size];
+  const source: ImageSourcePropType | undefined = imageUrl
+    ? { uri: imageUrl }
+    : CATEGORY_IMAGES.get(categorySlug ?? '');
+
+  return (
     <View
-      className={`items-center justify-center rounded-md bg-brand-50 ${size}`}
+      className={`items-center justify-center overflow-hidden bg-brand-50 ${className}`}
     >
-      <Text
-        className={`font-sans-bold text-brand-800 ${isLarge ? 'text-3xl' : 'text-xl'}`}
-      >
-        {name.trim().charAt(0).toUpperCase()}
-      </Text>
+      {source === undefined ? (
+        <Package size={icon} color={COLORS.brand800} />
+      ) : (
+        <Image
+          source={source}
+          accessibilityIgnoresInvertColors
+          resizeMode="cover"
+          className="size-full"
+        />
+      )}
     </View>
   );
 }

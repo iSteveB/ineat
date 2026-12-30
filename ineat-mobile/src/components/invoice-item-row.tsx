@@ -1,9 +1,13 @@
+import Check from 'lucide-react-native/icons/check';
+import PencilLine from 'lucide-react-native/icons/pencil-line';
 import type { ReactElement } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
+import { Button } from '@/components/button';
 import { Choice } from '@/components/choice';
 import { ProductImage } from '@/components/product-image';
 import { QuantityButton } from '@/components/quantity-button';
+import { COLORS } from '@/lib/colors';
 import { formatCurrency, formatFullDate } from '@/lib/format';
 import {
   canBeAdded,
@@ -58,7 +62,7 @@ export function InvoiceItemRow({
     .join(' · ');
 
   return (
-    <View className="gap-3 rounded-lg border border-neutral-200 bg-surface p-3">
+    <View className="card gap-3 p-3">
       <Pressable
         accessibilityLabel={item.detectedName}
         accessibilityRole="checkbox"
@@ -77,12 +81,12 @@ export function InvoiceItemRow({
           }`}
         >
           {isSelected && (
-            <Text className="font-sans-bold text-sm text-surface">✓</Text>
+            <Check size={16} strokeWidth={3} color={COLORS.surface} />
           )}
         </View>
         <ProductImage
-          name={item.detectedName}
           imageUrl={item.externalProductData?.imageUrl}
+          categorySlug={item.category}
         />
         <View className="flex-1 gap-0.5">
           <Text
@@ -104,7 +108,7 @@ export function InvoiceItemRow({
 
       <View className="flex-row items-center gap-2">
         <QuantityButton
-          symbol="−"
+          action="decrease"
           label={`Retirer un ${item.detectedName}`}
           isDisabled={isDisabled || item.quantity <= 1}
           onPress={(): void => onQuantityChange(item.quantity - 1)}
@@ -116,7 +120,7 @@ export function InvoiceItemRow({
           {item.quantity}
         </Text>
         <QuantityButton
-          symbol="+"
+          action="increase"
           label={`Ajouter un ${item.detectedName}`}
           isDisabled={isDisabled}
           onPress={(): void => onQuantityChange(item.quantity + 1)}
@@ -126,8 +130,9 @@ export function InvoiceItemRow({
           accessibilityRole="button"
           disabled={isDisabled}
           onPress={onEdit}
-          className="h-11 justify-center px-3"
+          className="h-11 flex-row items-center gap-1.5 px-3 active:opacity-60"
         >
+          <PencilLine size={16} color={COLORS.accent700} />
           <Text className="font-sans-medium text-sm text-accent-700">
             Modifier
           </Text>
@@ -151,16 +156,14 @@ export function InvoiceItemRow({
           <Text className="flex-1 font-sans text-sm text-warning-700">
             La recherche de ce produit n’a pas abouti.
           </Text>
-          <Pressable
-            accessibilityRole="button"
-            disabled={isSearching || isDisabled}
+          <Button
+            label={isSearching ? 'Recherche…' : 'Réessayer'}
+            variant="secondary"
+            size="sm"
+            isBusy={isSearching}
+            isDisabled={isDisabled}
             onPress={onRetrySearch}
-            className="h-11 justify-center rounded-md border border-neutral-300 bg-surface px-4 active:bg-neutral-100"
-          >
-            <Text className="font-sans-medium text-sm text-neutral-900">
-              {isSearching ? 'Recherche…' : 'Réessayer'}
-            </Text>
-          </Pressable>
+          />
         </View>
       )}
 

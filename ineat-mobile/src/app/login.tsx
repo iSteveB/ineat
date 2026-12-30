@@ -1,7 +1,8 @@
+import Eye from 'lucide-react-native/icons/eye';
+import EyeOff from 'lucide-react-native/icons/eye-off';
 import { useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import {
-  ActivityIndicator,
   Image,
   KeyboardAvoidingView,
   Pressable,
@@ -15,7 +16,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { z } from 'zod';
 
 import logo from '@/assets/images/logo.png';
+import { Button } from '@/components/button';
+import { ErrorNotice } from '@/components/error-notice';
 import { authClient } from '@/lib/auth-client';
+import { COLORS } from '@/lib/colors';
 
 const LoginCredentialsSchema = z.object({
   email: z
@@ -74,47 +78,36 @@ export default function LoginScreen(): ReactElement {
     <KeyboardAvoidingView behavior="padding" className="flex-1 bg-canvas">
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerClassName="grow justify-center gap-8 px-6"
+        contentContainerClassName="grow justify-center gap-8 px-4"
         contentContainerStyle={{
           paddingTop: insets.top + 24,
           paddingBottom: insets.bottom + 24,
         }}
       >
-        <View className="items-center gap-4">
-          <Image
-            source={logo}
-            accessibilityIgnoresInvertColors
-            accessibilityLabel="InEat"
-            className="h-[65px] w-[140px]"
-          />
-          <View className="items-center gap-1">
+        <Image
+          source={logo}
+          accessibilityIgnoresInvertColors
+          accessibilityLabel="InEat"
+          className="h-[48px] w-[103px] self-center"
+        />
+
+        <View className="card gap-4 p-6">
+          <View>
             <Text
               accessibilityRole="header"
-              className="font-sans-bold text-3xl text-neutral-900"
+              className="type-h1 text-neutral-900"
             >
               Connexion
             </Text>
-            <Text className="text-center font-sans text-base text-neutral-600">
+            <Text className="font-sans text-sm text-neutral-600">
               Retrouvez votre stock et vos dates de péremption.
             </Text>
           </View>
-        </View>
 
-        <View className="gap-4">
-          {error !== null && (
-            <View
-              accessibilityRole="alert"
-              accessibilityLiveRegion="polite"
-              className="rounded-md bg-danger-50 p-3"
-            >
-              <Text className="font-sans text-base text-danger-700">
-                {error}
-              </Text>
-            </View>
-          )}
+          {error !== null && <ErrorNotice message={error} />}
 
           <View className="gap-2">
-            <Text className="font-sans-medium text-base text-neutral-900">
+            <Text className="font-sans-medium text-sm text-neutral-900">
               Adresse e-mail
             </Text>
             <TextInput
@@ -132,15 +125,15 @@ export default function LoginScreen(): ReactElement {
               submitBehavior="submit"
               textContentType="username"
               value={email}
-              className="h-12 rounded-md border border-neutral-400 bg-surface px-3 font-sans text-base text-neutral-900 focus:border-accent-700"
+              className="h-11 rounded-md border border-neutral-400 bg-surface px-3 shadow-xs font-sans text-base text-neutral-900 focus:border-accent-700"
             />
           </View>
 
           <View className="gap-2">
-            <Text className="font-sans-medium text-base text-neutral-900">
+            <Text className="font-sans-medium text-sm text-neutral-900">
               Mot de passe
             </Text>
-            <View className="flex-row items-center rounded-md border border-neutral-400 bg-surface">
+            <View className="flex-row items-center rounded-md border border-neutral-400 bg-surface shadow-xs">
               <TextInput
                 ref={passwordRef}
                 accessibilityLabel="Mot de passe"
@@ -156,7 +149,7 @@ export default function LoginScreen(): ReactElement {
                 secureTextEntry={!isPasswordVisible}
                 textContentType="password"
                 value={password}
-                className="h-12 flex-1 px-3 font-sans text-base text-neutral-900"
+                className="h-11 flex-1 px-3 font-sans text-base text-neutral-900"
               />
               <Pressable
                 accessibilityLabel={
@@ -166,27 +159,22 @@ export default function LoginScreen(): ReactElement {
                 }
                 accessibilityRole="button"
                 onPress={(): void => setIsPasswordVisible(!isPasswordVisible)}
-                className="h-12 justify-center px-3"
+                className="size-11 items-center justify-center"
               >
-                <Text className="font-sans-medium text-sm text-accent-700">
-                  {isPasswordVisible ? 'Masquer' : 'Afficher'}
-                </Text>
+                {isPasswordVisible ? (
+                  <EyeOff size={20} color={COLORS.neutral600} />
+                ) : (
+                  <Eye size={20} color={COLORS.neutral600} />
+                )}
               </Pressable>
             </View>
           </View>
 
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ busy: isLoading, disabled: isLoading }}
-            disabled={isLoading}
-            onPress={handleSubmit}
-            className="h-12 flex-row items-center justify-center gap-2 rounded-md bg-accent-600 active:bg-accent-800 disabled:opacity-50"
-          >
-            {isLoading && <ActivityIndicator color="#ffffff" />}
-            <Text className="font-sans-medium text-base text-surface">
-              {isLoading ? 'Connexion…' : 'Se connecter'}
-            </Text>
-          </Pressable>
+          <Button
+            label={isLoading ? 'Connexion…' : 'Se connecter'}
+            isBusy={isLoading}
+            onPress={(): void => void handleSubmit()}
+          />
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

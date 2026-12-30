@@ -3,6 +3,7 @@ import '@/global.css';
 import {
   Outfit_400Regular,
   Outfit_500Medium,
+  Outfit_600SemiBold,
   Outfit_700Bold,
   useFonts,
 } from '@expo-google-fonts/outfit';
@@ -12,7 +13,14 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import type { ReactElement } from 'react';
 
+import { AppHeader } from '@/components/app-header';
+import { ProfileProvider } from '@/components/profile-provider';
 import { authClient } from '@/lib/auth-client';
+
+const WITH_HEADER = {
+  headerShown: true,
+  header: (): ReactElement => <AppHeader />,
+};
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -20,6 +28,7 @@ export default function RootLayout(): ReactElement | null {
   const [fontsLoaded, fontsError] = useFonts({
     Outfit_400Regular,
     Outfit_500Medium,
+    Outfit_600SemiBold,
     Outfit_700Bold,
   });
   const { data: session, isPending } = authClient.useSession();
@@ -36,12 +45,17 @@ export default function RootLayout(): ReactElement | null {
   if (!isReady) return null;
 
   return (
-    <>
+    <ProfileProvider
+      key={session?.user.id ?? 'signed-out'}
+      isSignedIn={isSignedIn}
+    >
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Protected guard={isSignedIn}>
           <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="product/[id]" />
+          <Stack.Screen name="ajouter" options={WITH_HEADER} />
+          <Stack.Screen name="notifications" options={WITH_HEADER} />
+          <Stack.Screen name="product/[id]" options={WITH_HEADER} />
           <Stack.Screen name="carrefour" />
           <Stack.Screen name="invoice/[id]" />
         </Stack.Protected>
@@ -49,6 +63,6 @@ export default function RootLayout(): ReactElement | null {
           <Stack.Screen name="login" />
         </Stack.Protected>
       </Stack>
-    </>
+    </ProfileProvider>
   );
 }

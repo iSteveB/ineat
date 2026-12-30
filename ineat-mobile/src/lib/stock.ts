@@ -28,8 +28,11 @@ const StockItemSchema = z.object({
   id: z.string(),
   quantity: z.number(),
   expiryDate: z.string().nullish(),
+  storageLocation: StorageSchema,
+  notes: z.string().nullish(),
   isFavorite: z.boolean(),
-  lots: z.array(StockLotSchema),
+  // Absent de la liste des ajouts récents.
+  lots: z.array(StockLotSchema).default([]),
   product: z.object({
     id: z.string(),
     name: z.string(),
@@ -40,7 +43,7 @@ const StockItemSchema = z.object({
     novascore: z.string().nullish(),
     ingredients: z.string().nullish(),
     imageUrl: z.string().nullish(),
-    category: z.object({ slug: z.string() }).nullish(),
+    category: z.object({ slug: z.string(), name: z.string() }).nullish(),
   }),
 });
 export type StockItem = z.infer<typeof StockItemSchema>;
@@ -55,6 +58,27 @@ export interface Expiry {
 /** Tout le stock, trié par le backend : ce qui périme en premier d'abord. */
 export const listStock = (): Promise<StockItem[]> =>
   fetchApi(z.array(StockItemSchema), '/inventory');
+
+/** Les cinq derniers achats ajoutés. */
+export const listRecentItems = (): Promise<StockItem[]> =>
+  fetchApi(z.array(StockItemSchema), '/inventory/recent?limit=5');
+
+/** Les produits qui périment dans les 7 jours, sans ceux déjà expirés. */
+export const listExpiringItems = (): Promise<StockItem[]> =>
+  fetchApi(z.array(StockItemSchema), '/inventory?expiringWithinDays=7');
+
+const StockStatsSchema = z.object({
+  totalQuantity: z.number(),
+  expiryBreakdown: z.object({
+    critical: z.number(),
+    warning: z.number(),
+    expired: z.number(),
+  }),
+});
+export type StockStats = z.infer<typeof StockStatsSchema>;
+
+export const getStockStats = (): Promise<StockStats> =>
+  fetchApi(StockStatsSchema, '/inventory/stats');
 
 /** `null` quand le produit n'est plus dans le stock. */
 export const getStockItem = async (
@@ -125,6 +149,8 @@ export const getDaysLeft = (expiryDate: string, now: Date): number => {
     (toLocalDate(expiryDate).getTime() - today.getTime()) / DAY_MS,
   );
 };
+
+export const NO_EXPIRY: Expiry = { level: 'NONE', label: 'Pas de date' };
 
 /** Péremption en jours calendaires ; `null` quand il n'y a rien à dire. */
 export const getExpiry = (

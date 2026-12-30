@@ -1,14 +1,16 @@
+import X from 'lucide-react-native/icons/x';
 import type { ReactElement, ReactNode } from 'react';
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Modal,
-  Pressable,
   ScrollView,
   Text,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Button } from '@/components/button';
+import { ErrorNotice } from '@/components/error-notice';
 
 interface EditorModalProps {
   title: string;
@@ -45,56 +47,38 @@ export function EditorModal({
           className="flex-1"
           style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
         >
-          <View className="h-12 flex-row items-center px-3">
-            <Pressable
-              accessibilityRole="button"
-              disabled={isSaving}
-              onPress={onClose}
-              className="h-12 justify-center px-3"
+          <View className="flex-row items-center justify-between gap-3 border-b border-neutral-200 bg-surface px-4 py-2">
+            <Text
+              accessibilityRole="header"
+              className="type-h2 flex-1 text-neutral-900"
             >
-              <Text className="font-sans-medium text-base text-accent-700">
-                Annuler
-              </Text>
-            </Pressable>
+              {title}
+            </Text>
+            <Button
+              label="Annuler"
+              icon={X}
+              variant="ghost"
+              isIconOnly
+              isDisabled={isSaving}
+              onPress={onClose}
+              className="-mr-2"
+            />
           </View>
 
           <ScrollView
             keyboardShouldPersistTaps="handled"
-            contentContainerClassName="gap-6 px-6 pb-6"
+            contentContainerClassName="gap-5 p-4"
           >
-            <Text
-              accessibilityRole="header"
-              className="font-sans-bold text-3xl text-neutral-900"
-            >
-              {title}
-            </Text>
             {children}
           </ScrollView>
 
-          <View className="gap-3 border-t border-neutral-200 bg-surface px-6 py-3">
-            {error !== null && (
-              <View
-                accessibilityRole="alert"
-                accessibilityLiveRegion="polite"
-                className="rounded-md bg-danger-50 p-3"
-              >
-                <Text className="font-sans text-base text-danger-700">
-                  {error}
-                </Text>
-              </View>
-            )}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ busy: isSaving, disabled: isSaving }}
-              disabled={isSaving}
+          <View className="gap-3 border-t border-neutral-200 bg-surface px-4 py-3">
+            {error !== null && <ErrorNotice message={error} />}
+            <Button
+              label={isSaving ? 'Enregistrement…' : 'Enregistrer'}
+              isBusy={isSaving}
               onPress={onSave}
-              className="h-12 flex-row items-center justify-center gap-2 rounded-md bg-accent-600 active:bg-accent-800 disabled:opacity-50"
-            >
-              {isSaving && <ActivityIndicator color="#ffffff" />}
-              <Text className="font-sans-medium text-base text-surface">
-                {isSaving ? 'Enregistrement…' : 'Enregistrer'}
-              </Text>
-            </Pressable>
+            />
           </View>
         </View>
       </KeyboardAvoidingView>

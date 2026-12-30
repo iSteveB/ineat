@@ -16,6 +16,22 @@ const fullDateFormat = new Intl.DateTimeFormat('fr-FR', {
   timeZone: 'UTC',
 });
 
+const numericDateFormat = new Intl.DateTimeFormat('fr-FR', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+const dateTimeFormat = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+const monthFormat = new Intl.DateTimeFormat('fr-FR', { month: 'long' });
+
 const weekdayFormat = new Intl.DateTimeFormat('fr-FR', {
   weekday: 'long',
   day: 'numeric',
@@ -25,12 +41,26 @@ const weekdayFormat = new Intl.DateTimeFormat('fr-FR', {
 export const formatCurrency = (value: number): string =>
   currencyFormat.format(value);
 
+/** Sans centimes quand le montant est rond, comme « 300 € ». */
+export const formatRoundCurrency = (value: number): string =>
+  Number.isInteger(value)
+    ? formatCurrency(value).replace(/,00/, '')
+    : formatCurrency(value);
+
 export const formatDate = (isoDate: string): string =>
   dateFormat.format(new Date(isoDate));
 
 /** Avec l'année : une date de péremption peut être lointaine. */
 export const formatFullDate = (isoDate: string): string =>
   fullDateFormat.format(new Date(isoDate));
+
+/** Date compacte, comme « 31/12/2026 ». */
+export const formatNumericDate = (isoDate: string): string =>
+  numericDateFormat.format(new Date(isoDate));
+
+/** Un moment précis, à l'heure du téléphone. */
+export const formatDateTime = (isoDate: string): string =>
+  dateTimeFormat.format(new Date(isoDate));
 
 /** Jour « AAAA-MM-JJ » (ou date ISO à minuit UTC) à minuit, heure locale. */
 export const toLocalDate = (isoDate: string): Date => {
@@ -65,5 +95,17 @@ export const formatWeekday = (date: Date): string => {
   return label.charAt(0).toUpperCase() + label.slice(1);
 };
 
+/** Comme « Budget de décembre » ou « Budget d’avril ». */
+export const formatBudgetMonth = (date: Date): string => {
+  const month: string = monthFormat.format(date);
+  return `Budget ${/^[ao]/.test(month) ? 'd’' : 'de '}${month}`;
+};
+
 export const countProducts = (count: number): string =>
   `${count} ${count < 2 ? 'produit' : 'produits'}`;
+
+export const plural = (
+  count: number,
+  singular: string,
+  pluralForm: string,
+): string => (count > 1 ? pluralForm : singular);

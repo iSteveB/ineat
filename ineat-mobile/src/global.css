@@ -44,14 +44,65 @@
   --color-danger-50: #fdeceb;
   --color-danger-600: #c93a30;
   --color-danger-700: #a32b23;
+  --color-info-50: #ebf2fe;
+  --color-info-700: #1d4fc4;
+
+  /* Nutri-Score : couleurs réglementées */
+  --color-nutri-a: #038141;
+  --color-nutri-b: #85bb2f;
+  --color-nutri-c: #fecb02;
+  --color-nutri-d: #ee8100;
+  --color-nutri-e: #e63e11;
 
   /* Une police par graisse : React Native ne gère pas la version variable. */
   --font-sans: 'Outfit_400Regular';
   --font-sans-medium: 'Outfit_500Medium';
+  --font-sans-semibold: 'Outfit_600SemiBold';
   --font-sans-bold: 'Outfit_700Bold';
 
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
   --radius-xl: 22px;
+
+  /* Ombres teintées vert profond */
+  --shadow-xs: 0 1px 2px rgba(20, 35, 26, 0.05);
+  --shadow-sm: 0 1px 2px rgba(20, 35, 26, 0.05), 0 1px 3px rgba(20, 35, 26, 0.07);
+  --shadow-md: 0 4px 12px -2px rgba(20, 35, 26, 0.1), 0 2px 4px -2px rgba(20, 35, 26, 0.06);
+  --shadow-lg: 0 12px 32px -8px rgba(20, 35, 26, 0.16), 0 4px 8px -4px rgba(20, 35, 26, 0.08);
+}
+
+/* Styles typographiques de la charte */
+@utility type-h1 {
+  font-family: 'Outfit_700Bold';
+  font-size: 28px;
+  line-height: 34px;
+  letter-spacing: -0.28px;
+}
+
+@utility type-h2 {
+  font-family: 'Outfit_700Bold';
+  font-size: 22px;
+  line-height: 28px;
+}
+
+@utility type-h3 {
+  font-family: 'Outfit_700Bold';
+  font-size: 18px;
+  line-height: 24px;
+}
+
+@utility type-stat {
+  font-family: 'Outfit_700Bold';
+  font-size: 32px;
+  line-height: 36px;
+  letter-spacing: -0.32px;
+}
+
+@utility card {
+  background-color: #ffffff;
+  border-width: 1px;
+  border-color: #d5ddd8;
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(20, 35, 26, 0.05), 0 1px 3px rgba(20, 35, 26, 0.07);
 }

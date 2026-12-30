@@ -1,8 +1,12 @@
+import Minus from 'lucide-react-native/icons/minus';
+import Plus from 'lucide-react-native/icons/plus';
 import type { ReactElement } from 'react';
-import { Pressable, Text } from 'react-native';
+import { Pressable } from 'react-native';
+
+import { COLORS } from '@/lib/colors';
 
 interface QuantityButtonProps {
-  symbol: string;
+  action: 'decrease' | 'increase';
   label: string;
   isDisabled: boolean;
   onPress: () => void;
@@ -10,11 +14,12 @@ interface QuantityButtonProps {
 
 /** Bouton « − » ou « + » d'une quantité. */
 export function QuantityButton({
-  symbol,
+  action,
   label,
   isDisabled,
   onPress,
 }: QuantityButtonProps): ReactElement {
+  const Icon = action === 'decrease' ? Minus : Plus;
   return (
     <Pressable
       accessibilityLabel={label}
@@ -22,11 +27,9 @@ export function QuantityButton({
       accessibilityState={{ disabled: isDisabled }}
       disabled={isDisabled}
       onPress={onPress}
-      className="size-11 items-center justify-center rounded-md border border-neutral-300 bg-surface active:bg-neutral-100 disabled:opacity-40"
+      className="size-11 items-center justify-center rounded-md border border-neutral-300 bg-surface shadow-xs active:bg-neutral-100 disabled:opacity-40"
     >
-      <Text className="font-sans-medium text-xl text-neutral-900">
-        {symbol}
-      </Text>
+      <Icon size={20} color={COLORS.neutral900} />
     </Pressable>
   );
 }

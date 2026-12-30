@@ -1,78 +1,133 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import CalendarX from 'lucide-react-native/icons/calendar-x';
+import ChefHat from 'lucide-react-native/icons/chef-hat';
+import Clock from 'lucide-react-native/icons/clock';
+import HeartPulse from 'lucide-react-native/icons/heart-pulse';
+import Package from 'lucide-react-native/icons/package';
+import PackagePlus from 'lucide-react-native/icons/package-plus';
+import ShieldCheck from 'lucide-react-native/icons/shield-check';
+import TriangleAlert from 'lucide-react-native/icons/triangle-alert';
+import Wallet from 'lucide-react-native/icons/wallet';
+import { Fragment, useCallback, useState } from 'react';
 import type { ReactElement } from 'react';
 import {
   ActivityIndicator,
-  Pressable,
   RefreshControl,
   ScrollView,
   Text,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BudgetCard } from '@/components/budget-card';
+import { Button } from '@/components/button';
+import { ErrorNotice } from '@/components/error-notice';
+import { useNavigationBarSpace } from '@/components/navigation-bar';
 import { PendingInvoiceList } from '@/components/pending-invoice-list';
-import { StockItemRow } from '@/components/stock-item-row';
+import { PriorityAction } from '@/components/priority-action';
+import type { PriorityActionProps } from '@/components/priority-action';
+import { ProductItem } from '@/components/product-item';
+import { useProfile } from '@/components/profile-provider';
+import { StatCard } from '@/components/stat-card';
+import { StockScoresCard } from '@/components/stock-scores-card';
+import { StockStatusCard } from '@/components/stock-status-card';
+import { WidgetCard } from '@/components/widget-card';
 import { getErrorMessage } from '@/lib/api';
 import { authClient } from '@/lib/auth-client';
-import { formatWeekday } from '@/lib/format';
+import { getCurrentBudget } from '@/lib/budget';
+import type { BudgetStats } from '@/lib/budget';
+import { COLORS } from '@/lib/colors';
+import { formatWeekday, plural } from '@/lib/format';
 import { listPendingInvoices } from '@/lib/invoice-review';
 import type { PendingInvoice } from '@/lib/invoice-review';
-import { getDaysLeft, listStock } from '@/lib/stock';
-import type { StockItem } from '@/lib/stock';
+import type { PrimaryGoal } from '@/lib/profile';
+import {
+  formatNumber,
+  getExpiry,
+  getStockStats,
+  listExpiringItems,
+  listRecentItems,
+  listStock,
+} from '@/lib/stock';
+import type { Expiry, StockItem, StockStats } from '@/lib/stock';
 
 interface HomeData {
+  stats: StockStats;
   stock: StockItem[];
+  recent: StockItem[];
+  expiring: StockItem[];
   invoices: PendingInvoice[];
+  /** `undefined` quand le budget n'a pas pu être lu. */
+  budget: BudgetStats | null | undefined;
   loadedAt: Date;
 }
 
-interface StatCardProps {
-  value: number;
-  label: string;
-  className: string;
-  onPress: () => void;
-}
+type WidgetName = 'stock' | 'scores' | 'budget' | 'recent' | 'expiring';
 
-const SOON_DAYS = 7;
-const MAX_LISTED = 5;
+const DEFAULT_WIDGETS: WidgetName[] = [
+  'stock',
+  'scores',
+  'budget',
+  'recent',
+  'expiring',
+];
 
-function StatCard({
-  value,
-  label,
-  className,
-  onPress,
-}: StatCardProps): ReactElement {
-  return (
-    <Pressable
-      accessibilityLabel={`${value} ${label}`}
-      accessibilityRole="button"
-      onPress={onPress}
-      className="flex-1 items-center gap-1 rounded-lg border border-neutral-200 bg-surface px-2 py-4 active:bg-neutral-50"
-    >
-      <Text className={`font-sans-bold text-3xl ${className}`}>{value}</Text>
-      <Text className="text-center font-sans text-sm text-neutral-600">
-        {label}
-      </Text>
-    </Pressable>
+/** L'ordre des cartes suit l'objectif choisi dans le profil. */
+const WIDGETS_BY_GOAL: Record<PrimaryGoal, WidgetName[]> = {
+  REDUCE_WASTE: ['expiring', 'stock', 'recent', 'scores', 'budget'],
+  SAVE_MONEY: ['budget', 'stock', 'expiring', 'recent', 'scores'],
+  EAT_BETTER: ['scores', 'stock', 'expiring', 'recent', 'budget'],
+  FIND_MEAL_IDEAS: ['stock', 'expiring', 'recent', 'scores', 'budget'],
+};
+
+const getExpiringSubtitle = (items: StockItem[], now: Date): string => {
+  const levels = new Set<string | undefined>(
+    items.map(({ expiryDate, product }: StockItem): string | undefined => {
+      const expiry: Expiry | null = getExpiry(
+        expiryDate,
+        product.category?.slug,
+        now,
+      );
+      return expiry?.level;
+    }),
   );
-}
+  if (levels.has('EXPIRED')) {
+    return 'Certains produits ont dépassé leur date : vérifiez l’emballage.';
+  }
+  if (levels.has('CRITICAL')) return 'À consommer en priorité.';
+  if (levels.has('WARNING')) return 'À prévoir dans vos prochains repas.';
+  return 'Rien d’urgent pour le moment.';
+};
 
 export default function HomeScreen(): ReactElement {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const bottomSpace: number = useNavigationBarSpace();
   const { data: session } = authClient.useSession();
+  const { profile, refresh: refreshProfile } = useProfile();
   const [data, setData] = useState<HomeData | null>(null);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
   const loadData = useCallback(async (): Promise<void> => {
     try {
-      const [stock, invoices] = await Promise.all([
-        listStock(),
-        listPendingInvoices(),
-      ]);
-      setData({ stock, invoices, loadedAt: new Date() });
+      const [stats, stock, recent, expiring, invoices, budget] =
+        await Promise.all([
+          getStockStats(),
+          listStock(),
+          listRecentItems(),
+          listExpiringItems(),
+          listPendingInvoices(),
+          // Le budget a sa propre carte : son échec ne bloque pas l'accueil.
+          getCurrentBudget().catch((): undefined => undefined),
+        ]);
+      setData({
+        stats,
+        stock,
+        recent,
+        expiring,
+        invoices,
+        budget,
+        loadedAt: new Date(),
+      });
       setError(null);
     } catch (loadError) {
       setError(getErrorMessage(loadError));
@@ -87,196 +142,287 @@ export default function HomeScreen(): ReactElement {
 
   const refresh = async (): Promise<void> => {
     setIsRefreshing(true);
-    await loadData();
+    await Promise.all([loadData(), refreshProfile()]);
     setIsRefreshing(false);
   };
 
-  const handleSignOut = async (): Promise<void> => {
-    try {
-      const { error: signOutError } = await authClient.signOut();
-      setError(signOutError ? 'Déconnexion impossible. Réessayez.' : null);
-    } catch {
-      setError('Déconnexion impossible. Réessayez.');
+  const openStock = (): void => router.navigate('/stock');
+  const openBudget = (): void => router.navigate('/budget');
+  const addProducts = (): void => router.push('/ajouter');
+
+  const getPriorityAction = ({
+    stats,
+    expiring,
+  }: HomeData): PriorityActionProps => {
+    switch (profile?.primaryGoal) {
+      case 'REDUCE_WASTE':
+        return {
+          tone: 'warning',
+          icon: TriangleAlert,
+          title: 'Priorité anti-gaspillage',
+          description:
+            'Commencez par les produits qui expirent bientôt et transformez-les en repas.',
+          actionLabel: 'Voir les produits',
+          onPress: openStock,
+        };
+      case 'SAVE_MONEY':
+        return {
+          tone: 'accent',
+          icon: Wallet,
+          title: 'Gardez votre budget sous contrôle',
+          description:
+            'Consultez vos dépenses alimentaires et ajustez le reste du mois.',
+          actionLabel: 'Voir mon budget',
+          onPress: openBudget,
+        };
+      case 'EAT_BETTER':
+        return {
+          tone: 'accent',
+          icon: HeartPulse,
+          title: 'Mieux manger au quotidien',
+          description:
+            'Découvrez la qualité nutritionnelle des produits que vous avez chez vous.',
+          actionLabel: 'Voir mon stock',
+          onPress: openStock,
+        };
+      case 'FIND_MEAL_IDEAS':
+        return {
+          tone: 'accent',
+          icon: ChefHat,
+          title: 'Que cuisiner aujourd’hui ?',
+          description: 'Trouvez des idées de repas avec ce que vous avez déjà.',
+          actionLabel: 'Trouver une recette',
+          onPress: (): void => router.navigate('/recettes'),
+        };
+      default:
+        break;
+    }
+    if (expiring.length > 0) {
+      return {
+        tone: 'warning',
+        icon: TriangleAlert,
+        title: `${expiring.length} ${plural(expiring.length, 'produit', 'produits')} à traiter`,
+        description:
+          expiring.length > 1
+            ? 'Ces produits expirent bientôt : cuisinez-les, congelez-les ou retirez-les.'
+            : 'Ce produit expire bientôt : cuisinez-le, congelez-le ou retirez-le.',
+        actionLabel: plural(
+          expiring.length,
+          'Voir le produit',
+          'Voir les produits',
+        ),
+        onPress: openStock,
+      };
+    }
+    if (stats.totalQuantity === 0) {
+      return {
+        tone: 'info',
+        icon: Package,
+        title: 'Votre frigo attend ses premières courses',
+        description: 'Ajoutez un produit, on vous prévient avant qu’il expire.',
+        actionLabel: 'Ajouter mon premier produit',
+        onPress: addProducts,
+      };
+    }
+    return {
+      tone: 'accent',
+      icon: PackagePlus,
+      title: 'Rien n’expire bientôt',
+      description:
+        'Votre frigo vous dit merci. Pensez à ajouter vos derniers achats.',
+      actionLabel: 'Ajouter mes achats',
+      onPress: addProducts,
+    };
+  };
+
+  const renderItems = (
+    items: StockItem[],
+    now: Date,
+    showNutriscore: boolean,
+  ): ReactElement[] =>
+    items.map((item: StockItem, index: number): ReactElement => (
+      <ProductItem
+        key={item.id}
+        item={item}
+        now={now}
+        isFirst={index === 0}
+        showNutriscore={showNutriscore}
+        onPress={(): void =>
+          router.push({
+            pathname: '/product/[id]',
+            params: { id: item.product.id },
+          })
+        }
+      />
+    ));
+
+  const renderWidget = (
+    name: WidgetName,
+    { stats, stock, recent, expiring, budget, loadedAt }: HomeData,
+  ): ReactElement => {
+    switch (name) {
+      case 'stock':
+        return <StockStatusCard stats={stats} onOpenStock={openStock} />;
+      case 'scores':
+        return <StockScoresCard stock={stock} />;
+      case 'budget':
+        return budget === undefined ? (
+          <WidgetCard title="Budget">
+            <ErrorNotice
+              message="Impossible d’afficher votre budget."
+              onRetry={(): void => void loadData()}
+            />
+          </WidgetCard>
+        ) : (
+          <BudgetCard
+            stats={budget}
+            now={loadedAt}
+            onOpenBudget={openBudget}
+            onCreated={loadData}
+          />
+        );
+      case 'recent':
+        return (
+          <WidgetCard
+            title="Ajouts récents"
+            action={
+              recent.length > 0
+                ? { label: 'Stock', onPress: openStock }
+                : undefined
+            }
+          >
+            {recent.length > 0 ? (
+              renderItems(recent, loadedAt, true)
+            ) : (
+              <Text className="rounded-md bg-neutral-50 p-4 font-sans-medium text-base text-neutral-900">
+                Vos derniers ajouts apparaîtront ici
+              </Text>
+            )}
+          </WidgetCard>
+        );
+      case 'expiring':
+        return (
+          <WidgetCard
+            title="À consommer bientôt"
+            subtitle={
+              expiring.length > 0
+                ? getExpiringSubtitle(expiring, loadedAt)
+                : undefined
+            }
+            action={
+              expiring.length > 0
+                ? { label: 'Tout voir', onPress: openStock }
+                : undefined
+            }
+          >
+            {expiring.length > 0 ? (
+              renderItems(expiring, loadedAt, false)
+            ) : (
+              <View className="flex-row items-center gap-3 rounded-md bg-success-50 p-4">
+                <ShieldCheck size={24} color={COLORS.success700} />
+                <View className="flex-1">
+                  <Text className="font-sans-medium text-base text-success-700">
+                    Rien n’expire cette semaine
+                  </Text>
+                  <Text className="font-sans text-sm text-neutral-700">
+                    Votre frigo vous dit merci.
+                  </Text>
+                </View>
+              </View>
+            )}
+          </WidgetCard>
+        );
     }
   };
 
-  const openStock = (): void => router.navigate('/stock');
-
-  const renderData = ({
-    stock,
-    invoices,
-    loadedAt,
-  }: HomeData): ReactElement => {
-    const daysLeft = (item: StockItem): number | null =>
-      item.expiryDate ? getDaysLeft(item.expiryDate, loadedAt) : null;
-    const expired: StockItem[] = stock.filter((item: StockItem): boolean => {
-      const days: number | null = daysLeft(item);
-      return days !== null && days < 0;
-    });
-    const soon: StockItem[] = stock.filter((item: StockItem): boolean => {
-      const days: number | null = daysLeft(item);
-      return days !== null && days >= 0 && days <= SOON_DAYS;
-    });
+  const renderData = (current: HomeData): ReactElement => {
+    const { stats, expiring, invoices } = current;
+    const { expired } = stats.expiryBreakdown;
+    const widgets: WidgetName[] = profile?.primaryGoal
+      ? WIDGETS_BY_GOAL[profile.primaryGoal]
+      : DEFAULT_WIDGETS;
 
     return (
       <>
-        <View className="flex-row gap-3">
+        <PriorityAction {...getPriorityAction(current)} />
+        <View className="flex-row gap-2">
           <StatCard
-            value={stock.length}
+            icon={Package}
+            value={formatNumber(stats.totalQuantity)}
             label="en stock"
-            className="text-neutral-900"
             onPress={openStock}
           />
           <StatCard
-            value={soon.length}
+            icon={Clock}
+            tone="warning"
+            value={String(expiring.length)}
             label="à consommer"
-            className={
-              soon.length > 0 ? 'text-warning-700' : 'text-neutral-900'
-            }
             onPress={openStock}
           />
           <StatCard
-            value={expired.length}
-            label={expired.length < 2 ? 'expiré' : 'expirés'}
-            className={
-              expired.length > 0 ? 'text-danger-700' : 'text-neutral-900'
-            }
+            icon={CalendarX}
+            tone={expired > 0 ? 'danger' : 'accent'}
+            value={formatNumber(expired)}
+            label={plural(expired, 'expiré', 'expirés')}
             onPress={openStock}
           />
         </View>
-
         {invoices.length > 0 && <PendingInvoiceList invoices={invoices} />}
-
-        {stock.length === 0 && invoices.length === 0 && (
-          <View className="gap-3 rounded-lg border border-neutral-200 bg-surface p-4">
-            <Text
-              accessibilityRole="header"
-              className="font-sans-bold text-xl text-neutral-900"
-            >
-              Votre frigo attend ses premières courses
-            </Text>
-            <Text className="font-sans text-base text-neutral-600">
-              Récupérez vos courses, on surveille les dates pour vous.
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={(): void => router.push('/carrefour')}
-              className="h-12 items-center justify-center rounded-md bg-accent-600 px-5 active:bg-accent-800"
-            >
-              <Text className="font-sans-medium text-base text-surface">
-                Récupérer mes courses Carrefour
-              </Text>
-            </Pressable>
-          </View>
-        )}
-
-        {stock.length > 0 && (
-          <View className="gap-3">
-            <Text
-              accessibilityRole="header"
-              className="px-2 font-sans-bold text-xl text-neutral-900"
-            >
-              À consommer bientôt
-            </Text>
-            {soon.length === 0 && (
-              <View className="gap-1 rounded-lg bg-success-50 p-4">
-                <Text className="font-sans-medium text-base text-success-700">
-                  Rien n’expire cette semaine
-                </Text>
-                <Text className="font-sans text-sm text-neutral-700">
-                  Votre frigo vous dit merci.
-                </Text>
-              </View>
-            )}
-            {soon.slice(0, MAX_LISTED).map((item: StockItem): ReactElement => (
-              <StockItemRow
-                key={item.id}
-                item={item}
-                now={loadedAt}
-                onPress={(): void =>
-                  router.push({
-                    pathname: '/product/[id]',
-                    params: { id: item.product.id },
-                  })
-                }
-              />
-            ))}
-            {soon.length > MAX_LISTED && (
-              <Pressable
-                accessibilityRole="button"
-                onPress={openStock}
-                className="h-12 items-center justify-center rounded-md border border-neutral-300 bg-surface px-5 active:bg-neutral-100"
-              >
-                <Text className="font-sans-medium text-base text-neutral-900">
-                  Voir tout mon stock
-                </Text>
-              </Pressable>
-            )}
-          </View>
-        )}
+        {widgets.map((name: WidgetName): ReactElement => (
+          <Fragment key={name}>{renderWidget(name, current)}</Fragment>
+        ))}
       </>
     );
   };
 
+  const firstName: string =
+    profile?.firstName ?? session?.user.name.trim().split(' ')[0] ?? '';
+
   return (
     <ScrollView
+      automaticallyAdjustKeyboardInsets
+      keyboardShouldPersistTaps="handled"
       className="flex-1 bg-canvas"
-      contentContainerClassName="gap-6 px-4 pb-6"
-      contentContainerStyle={{ paddingTop: insets.top + 24 }}
+      contentContainerClassName="gap-4 p-4"
+      contentContainerStyle={{ paddingBottom: bottomSpace }}
       refreshControl={
         <RefreshControl refreshing={isRefreshing} onRefresh={refresh} />
       }
     >
-      <View className="gap-1 px-2">
-        <Text className="font-sans text-base text-neutral-600">
-          {formatWeekday(data?.loadedAt ?? new Date())}
-        </Text>
-        <Text
-          accessibilityRole="header"
-          className="font-sans-bold text-3xl text-neutral-900"
-        >
-          {`Bonjour ${session?.user.name.trim().split(' ')[0] ?? ''}`.trim()}
-        </Text>
+      <View className="flex-row items-end justify-between gap-3">
+        <View className="flex-1">
+          <Text className="font-sans text-sm text-neutral-600">
+            {formatWeekday(data?.loadedAt ?? new Date())}
+          </Text>
+          <Text accessibilityRole="header" className="type-h1 text-neutral-900">
+            {`Bonjour ${firstName || 'et bienvenue'}`}
+          </Text>
+        </View>
+        <Button
+          label="Ajouter"
+          icon={PackagePlus}
+          variant="secondary"
+          onPress={addProducts}
+        />
       </View>
 
       {error !== null && (
-        <View
-          accessibilityRole="alert"
-          accessibilityLiveRegion="polite"
-          className="gap-3 rounded-md bg-danger-50 p-3"
-        >
-          <Text className="font-sans text-base text-danger-700">{error}</Text>
-          {data === null && (
-            <Pressable
-              accessibilityRole="button"
-              onPress={(): void => {
-                setError(null);
-                void loadData();
-              }}
-              className="h-11 items-center justify-center rounded-md border border-neutral-300 bg-surface active:bg-neutral-100"
-            >
-              <Text className="font-sans-medium text-base text-neutral-900">
-                Réessayer
-              </Text>
-            </Pressable>
-          )}
-        </View>
+        <ErrorNotice
+          message={error}
+          onRetry={(): void => {
+            setError(null);
+            void loadData();
+          }}
+        />
       )}
-
       {data === null && error === null && (
-        <ActivityIndicator size="large" color="#1e7a4c" />
+        <ActivityIndicator
+          size="large"
+          color={COLORS.accent600}
+          className="py-16"
+        />
       )}
       {data !== null && renderData(data)}
-
-      <Pressable
-        accessibilityRole="button"
-        onPress={handleSignOut}
-        className="h-12 items-center justify-center self-center px-5"
-      >
-        <Text className="font-sans-medium text-base text-accent-700">
-          Se déconnecter
-        </Text>
-      </Pressable>
     </ScrollView>
   );
 }
