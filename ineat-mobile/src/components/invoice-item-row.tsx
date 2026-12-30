@@ -1,7 +1,9 @@
 import type { ReactElement } from 'react';
-import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Choice } from '@/components/choice';
+import { ProductImage } from '@/components/product-image';
+import { QuantityButton } from '@/components/quantity-button';
 import { formatCurrency, formatFullDate } from '@/lib/format';
 import {
   canBeAdded,
@@ -9,11 +11,7 @@ import {
   isLikelyUnavailable,
   needsProductForm,
 } from '@/lib/invoice-review';
-import type {
-  Category,
-  InvoiceItem,
-  ProductForm,
-} from '@/lib/invoice-review';
+import type { Category, InvoiceItem, ProductForm } from '@/lib/invoice-review';
 
 interface InvoiceItemRowProps {
   item: InvoiceItem;
@@ -30,40 +28,11 @@ interface InvoiceItemRowProps {
   onRetrySearch: () => void;
 }
 
-interface QuantityButtonProps {
-  symbol: string;
-  label: string;
-  isDisabled: boolean;
-  onPress: () => void;
-}
-
 const PRODUCT_FORM_OPTIONS: { value: ProductForm; label: string }[] = [
   { value: 'FRESH', label: 'Frais' },
   { value: 'BULK', label: 'En vrac' },
   { value: 'PACKAGED', label: 'Emballé' },
 ];
-
-function QuantityButton({
-  symbol,
-  label,
-  isDisabled,
-  onPress,
-}: QuantityButtonProps): ReactElement {
-  return (
-    <Pressable
-      accessibilityLabel={label}
-      accessibilityRole="button"
-      accessibilityState={{ disabled: isDisabled }}
-      disabled={isDisabled}
-      onPress={onPress}
-      className="size-11 items-center justify-center rounded-md border border-neutral-300 bg-surface active:bg-neutral-100 disabled:opacity-40"
-    >
-      <Text className="font-sans-medium text-xl text-neutral-900">
-        {symbol}
-      </Text>
-    </Pressable>
-  );
-}
 
 /** Une ligne de facture, à cocher pour l'ajouter au stock. */
 export function InvoiceItemRow({
@@ -80,8 +49,6 @@ export function InvoiceItemRow({
   onRetrySearch,
 }: InvoiceItemRowProps): ReactElement {
   const isSelectable: boolean = canBeAdded(item) && !isDisabled;
-  const imageUrl: string | null | undefined =
-    item.externalProductData?.imageUrl;
   const details: string = [
     item.externalProductData?.brand,
     item.storageLocation,
@@ -113,20 +80,10 @@ export function InvoiceItemRow({
             <Text className="font-sans-bold text-sm text-surface">✓</Text>
           )}
         </View>
-        {imageUrl ? (
-          <Image
-            source={{ uri: imageUrl }}
-            accessibilityIgnoresInvertColors
-            resizeMode="contain"
-            className="size-14 rounded-md bg-surface"
-          />
-        ) : (
-          <View className="size-14 items-center justify-center rounded-md bg-brand-50">
-            <Text className="font-sans-bold text-xl text-brand-800">
-              {item.detectedName.trim().charAt(0).toUpperCase()}
-            </Text>
-          </View>
-        )}
+        <ProductImage
+          name={item.detectedName}
+          imageUrl={item.externalProductData?.imageUrl}
+        />
         <View className="flex-1 gap-0.5">
           <Text
             numberOfLines={2}
@@ -213,20 +170,18 @@ export function InvoiceItemRow({
             Nous n’avons pas de fiche pour ce produit. De quel type est-il ?
           </Text>
           <View accessibilityRole="radiogroup" className="flex-row gap-2">
-            {PRODUCT_FORM_OPTIONS.map(
-              ({ value, label }): ReactElement => (
-                <Choice
-                  key={value}
-                  label={label}
-                  isActive={
-                    item.productFormConfirmed === true &&
-                    item.productForm === value
-                  }
-                  isDisabled={isDisabled}
-                  onPress={(): void => onProductFormChange(value)}
-                />
-              ),
-            )}
+            {PRODUCT_FORM_OPTIONS.map(({ value, label }): ReactElement => (
+              <Choice
+                key={value}
+                label={label}
+                isActive={
+                  item.productFormConfirmed === true &&
+                  item.productForm === value
+                }
+                isDisabled={isDisabled}
+                onPress={(): void => onProductFormChange(value)}
+              />
+            ))}
           </View>
         </View>
       )}
@@ -238,17 +193,15 @@ export function InvoiceItemRow({
           </Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View accessibilityRole="radiogroup" className="flex-row gap-2">
-              {categories.map(
-                ({ slug, name }: Category): ReactElement => (
-                  <Choice
-                    key={slug}
-                    label={name}
-                    isActive={item.category === slug}
-                    isDisabled={isDisabled}
-                    onPress={(): void => onCategoryChange(slug)}
-                  />
-                ),
-              )}
+              {categories.map(({ slug, name }: Category): ReactElement => (
+                <Choice
+                  key={slug}
+                  label={name}
+                  isActive={item.category === slug}
+                  isDisabled={isDisabled}
+                  onPress={(): void => onCategoryChange(slug)}
+                />
+              ))}
             </View>
           </ScrollView>
         </View>

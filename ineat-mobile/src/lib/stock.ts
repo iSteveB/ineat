@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { fetchApi } from '@/lib/api';
+import { fetchApi, requestApi } from '@/lib/api';
 import { toLocalDate } from '@/lib/format';
 import { toStorageLabel } from '@/lib/storage-locations';
 
@@ -11,19 +11,34 @@ export const NO_STORAGE_LABEL = 'Sans rangement';
 
 const StorageSchema = z.string().transform(toStorageLabel).nullish();
 
-/** Un produit du stock ; ses achats successifs sont ses « lots ». */
+/** Un achat du produit, avec sa propre date et son propre rangement. */
+const StockLotSchema = z.object({
+  id: z.string(),
+  quantity: z.number(),
+  expiryDate: z.string().nullish(),
+  expiryDateSource: z.string().nullish(),
+  purchaseDate: z.string(),
+  purchasePrice: z.number().nullish(),
+  storageLocation: StorageSchema,
+  notes: z.string().nullish(),
+});
+export type StockLot = z.infer<typeof StockLotSchema>;
+
 const StockItemSchema = z.object({
   id: z.string(),
   quantity: z.number(),
   expiryDate: z.string().nullish(),
-  storageLocation: StorageSchema,
   isFavorite: z.boolean(),
-  lots: z.array(z.object({ id: z.string(), storageLocation: StorageSchema })),
+  lots: z.array(StockLotSchema),
   product: z.object({
+    id: z.string(),
     name: z.string(),
     brand: z.string().nullish(),
     unitType: z.string(),
     nutriscore: z.string().nullish(),
+    ecoscore: z.string().nullish(),
+    novascore: z.string().nullish(),
+    ingredients: z.string().nullish(),
     imageUrl: z.string().nullish(),
     category: z.object({ slug: z.string() }).nullish(),
   }),
@@ -41,10 +56,75 @@ export interface Expiry {
 export const listStock = (): Promise<StockItem[]> =>
   fetchApi(z.array(StockItemSchema), '/inventory');
 
+/** `null` quand le produit n'est plus dans le stock. */
+export const getStockItem = async (
+  productId: string,
+): Promise<StockItem | null> => {
+  const items: StockItem[] = await listStock();
+  return (
+    items.find(({ product }: StockItem): boolean => product.id === productId) ??
+    null
+  );
+};
+
+export interface StockLotChanges {
+  quantity?: number;
+  /** Date au format AAAA-MM-JJ, ou `null` pour la retirer. */
+  expiryDate?: string | null;
+  purchaseDate?: string;
+  purchasePrice?: number;
+  storageLocation?: string;
+  notes?: string;
+}
+
+export const updateStockLot = async (
+  lotId: string,
+  changes: StockLotChanges,
+): Promise<void> => {
+  await requestApi(`/inventory/${lotId}`, {
+    method: 'PUT',
+    body: JSON.stringify(changes),
+  });
+};
+
+export const removeStockLot = async (lotId: string): Promise<void> => {
+  await requestApi(`/inventory/${lotId}`, { method: 'DELETE' });
+};
+
+export const setFavorite = async (
+  itemId: string,
+  isFavorite: boolean,
+): Promise<void> => {
+  await requestApi(`/inventory/${itemId}/favorite`, {
+    method: 'PATCH',
+    body: JSON.stringify({ isFavorite }),
+  });
+};
+
+/**
+ * Retire une quantité du stock, en commençant par l'achat qui périme en
+ * premier. Renvoie la quantité restante.
+ */
+export const consumeProduct = async (
+  itemId: string,
+  quantityConsumed: number,
+): Promise<number> => {
+  const { remainingQuantity } = await fetchApi(
+    z.object({ remainingQuantity: z.number() }),
+    `/inventory/${itemId}/consume`,
+    { method: 'POST', body: JSON.stringify({ quantityConsumed }) },
+  );
+  return remainingQuantity;
+};
+
 /** Péremption en jours calendaires ; `null` quand il n'y a rien à dire. */
-export const getExpiry = (item: StockItem, now: Date): Expiry | null => {
-  if (!item.expiryDate) {
-    return item.product.category?.slug === PRODUCE_CATEGORY
+export const getExpiry = (
+  expiryDate: string | null | undefined,
+  categorySlug: string | undefined,
+  now: Date,
+): Expiry | null => {
+  if (!expiryDate) {
+    return categorySlug === PRODUCE_CATEGORY
       ? { level: 'NONE', label: 'Selon maturité' }
       : null;
   }
@@ -52,7 +132,7 @@ export const getExpiry = (item: StockItem, now: Date): Expiry | null => {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   // L'arrondi absorbe l'heure perdue ou gagnée aux changements d'heure.
   const days: number = Math.round(
-    (toLocalDate(item.expiryDate).getTime() - today.getTime()) / DAY_MS,
+    (toLocalDate(expiryDate).getTime() - today.getTime()) / DAY_MS,
   );
   if (days < 0) return { level: 'EXPIRED', label: 'Expiré' };
 
@@ -75,18 +155,26 @@ const UNIT_LABELS: ReadonlyMap<string, string> = new Map<string, string>([
   ['ML', 'mL'],
 ]);
 
-export const formatStockQuantity = ({
-  quantity,
-  product,
-}: StockItem): string => {
-  const value: string = String(Math.round(quantity * 100) / 100).replace(
-    '.',
-    ',',
-  );
+export const formatQuantity = (quantity: number, unitType: string): string => {
+  const value: string = formatNumber(quantity);
   const unit: string =
-    UNIT_LABELS.get(product.unitType) ?? (quantity > 1 ? 'unités' : 'unité');
+    UNIT_LABELS.get(unitType) ?? (quantity >= 2 ? 'unités' : 'unité');
   return `${value} ${unit}`;
 };
+
+export const formatNumber = (value: number): string =>
+  String(Math.round(value * 100) / 100).replace('.', ',');
+
+/** Accepte « 0,5 » comme « 0.5 » ; `null` si ce n'est pas une quantité. */
+export const parseQuantity = (value: string): number | null => {
+  const normalized: string = value.trim().replace(',', '.');
+  if (!/^\d+(\.\d{1,2})?$/.test(normalized)) return null;
+  return Number(normalized) > 0 ? Number(normalized) : null;
+};
+
+/** Nom court de l'unité, vide pour les produits comptés à la pièce. */
+export const getUnitLabel = (unitType: string): string =>
+  UNIT_LABELS.get(unitType) ?? '';
 
 /** Tous les lieux du produit : deux lots peuvent être rangés séparément. */
 export const getStorages = (item: StockItem): string[] => [

@@ -196,7 +196,16 @@ export default function StockScreen(): ReactElement {
             paddingBottom: insets.bottom + 24,
           }}
           renderItem={({ item }: { item: StockItem }): ReactElement => (
-            <StockItemRow item={item} now={now} />
+            <StockItemRow
+              item={item}
+              now={now}
+              onPress={(): void =>
+                router.push({
+                  pathname: '/product/[id]',
+                  params: { id: item.product.id },
+                })
+              }
+            />
           )}
           ListEmptyComponent={
             <View className="flex-1 items-center justify-center gap-6 px-2 py-6">

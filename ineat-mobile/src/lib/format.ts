@@ -34,3 +34,21 @@ export const toLocalDate = (isoDate: string): Date => {
     .map(Number);
   return new Date(year, month - 1, day);
 };
+
+/** L'inverse de `toLocalDate` : le jour affiché par le téléphone. */
+export const toDay = (date: Date): string =>
+  [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0'),
+  ].join('-');
+
+/** Prix à placer dans un champ de saisie, sans symbole. */
+export const formatPrice = (price: number | null | undefined): string =>
+  typeof price === 'number' ? price.toFixed(2).replace('.', ',') : '';
+
+/** Accepte « 3,49 » comme « 3.49 » ; renvoie `null` si ce n'est pas un prix. */
+export const parsePrice = (value: string): number | null => {
+  const normalized: string = value.replace(/[\s€]/g, '').replace(',', '.');
+  return /^\d+(\.\d{1,2})?$/.test(normalized) ? Number(normalized) : null;
+};
