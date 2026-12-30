@@ -78,7 +78,28 @@ describe('Invoice import (e2e)', () => {
         mimetype: 'application/pdf',
         buffer: expect.any(Buffer),
       }),
+      undefined,
     );
+  });
+
+  it('forwards the retailer reference and rejects an oversized one', async () => {
+    const send = (reference: string) =>
+      request(app.getHttpServer())
+        .post('/invoices/drive-import')
+        .field('externalReference', reference)
+        .attach('file', Buffer.from('%PDF-1.4'), {
+          filename: 'invoice.pdf',
+          contentType: 'application/pdf',
+        });
+
+    await send('carrefour:123:DRIVE').expect(202);
+    expect(invoiceService.importDriveInvoice).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      'carrefour:123:DRIVE',
+    );
+    await send('x'.repeat(192)).expect(400);
+    expect(invoiceService.importDriveInvoice).toHaveBeenCalledTimes(1);
   });
 
   it('rejects a non-PDF before invoking the invoice service', async () => {

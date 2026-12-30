@@ -6,6 +6,8 @@ import {
 import { InvoiceService, InvoiceUser } from './invoice.service';
 import { InvoiceAnonymizationError } from './invoice-anonymization.service';
 
+const finishBackgroundWork = () => new Promise(setImmediate);
+
 describe('InvoiceService', () => {
   const tx = {
     invoice: {
@@ -47,6 +49,7 @@ describe('InvoiceService', () => {
     invoice: {
       create: jest.fn(),
       findFirst: jest.fn(),
+      findUnique: jest.fn(),
       findMany: jest.fn(),
       update: jest.fn(),
       updateMany: jest.fn(),
@@ -303,6 +306,7 @@ describe('InvoiceService', () => {
 
   it('importe une facture, crée les lignes et consomme le quota après analyse réussie', async () => {
     const result = await service.importDriveInvoice(user, file);
+    await finishBackgroundWork();
 
     expect(usageQuotaService.assertCanConsume).toHaveBeenCalledWith(
       user,
@@ -477,9 +481,8 @@ describe('InvoiceService', () => {
       new Error('provider down'),
     );
 
-    await expect(service.importDriveInvoice(user, file)).rejects.toThrow(
-      BadRequestException,
-    );
+    await service.importDriveInvoice(user, file);
+    await finishBackgroundWork();
 
     expect(prisma.invoice.update).toHaveBeenCalledWith({
       where: { id: 'invoice-1' },
@@ -536,10 +539,85 @@ describe('InvoiceService', () => {
       new BadRequestException('provider private payload'),
     );
 
-    await expect(service.importDriveInvoice(user, file)).rejects.toThrow(
-      "La facture n'a pas pu être analysée",
+    await service.importDriveInvoice(user, file);
+    await finishBackgroundWork();
+
+    expect(prisma.invoice.update).toHaveBeenCalledWith({
+      where: { id: 'invoice-1' },
+      data: expect.objectContaining({
+        errorMessage: "La facture n'a pas pu être analysée",
+      }),
+    });
+  });
+
+  it('répond sans attendre la fin de l’analyse', async () => {
+    invoiceAnalysisService.analyzePdf.mockReturnValue(new Promise(() => {}));
+
+    await expect(service.importDriveInvoice(user, file)).resolves.toMatchObject(
+      { id: 'invoice-1' },
     );
   });
+
+  it('ne consomme pas le quota si l’enregistrement des produits échoue', async () => {
+    prisma.$transaction.mockRejectedValue(new Error('column missing'));
+
+    await service.importDriveInvoice(user, file);
+    await finishBackgroundWork();
+
+    expect(prisma.invoice.update).toHaveBeenCalledWith({
+      where: { id: 'invoice-1' },
+      data: expect.objectContaining({ status: InvoiceStatus.FAILED }),
+    });
+    expect(usageQuotaService.recordSuccessfulUsage).not.toHaveBeenCalled();
+  });
+
+  it('renvoie la facture déjà importée pour une même référence', async () => {
+    prisma.invoice.findUnique.mockResolvedValueOnce({
+      id: 'invoice-1',
+      status: InvoiceStatus.COMPLETED,
+      updatedAt: new Date('2026-06-05T10:00:00.000Z'),
+    });
+
+    const result = await service.importDriveInvoice(user, file, 'carrefour:1');
+
+    expect(prisma.invoice.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          userId_externalReference: {
+            userId: 'user-1',
+            externalReference: 'carrefour:1',
+          },
+        },
+      }),
+    );
+    expect(result).toMatchObject({ id: 'invoice-1' });
+    expect(usageQuotaService.assertCanConsume).not.toHaveBeenCalled();
+    expect(invoiceUploadService.uploadInvoicePdf).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['en échec', InvoiceStatus.FAILED, 0],
+    ['abandonné', InvoiceStatus.PROCESSING, 60 * 60_000],
+  ])(
+    'reprend une référence dont l’import est %s',
+    async (_label, status, ageMs) => {
+      prisma.invoice.findUnique.mockResolvedValueOnce({
+        id: 'invoice-old',
+        status,
+        updatedAt: new Date(Date.now() - ageMs),
+      });
+
+      await service.importDriveInvoice(user, file, 'carrefour:1');
+
+      expect(prisma.invoice.update).toHaveBeenCalledWith({
+        where: { id: 'invoice-old' },
+        data: { externalReference: null },
+      });
+      expect(prisma.invoice.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ externalReference: 'carrefour:1' }),
+      });
+    },
+  );
 
   it("récupère uniquement une facture appartenant à l'utilisateur", async () => {
     await service.getInvoiceForUser('user-1', 'invoice-1');

@@ -286,6 +286,7 @@ export const InvoiceScalarFieldEnum = {
   purchaseDate: 'purchaseDate',
   invoiceNumber: 'invoiceNumber',
   orderNumber: 'orderNumber',
+  externalReference: 'externalReference',
   analysisProvider: 'analysisProvider',
   analysisConfidence: 'analysisConfidence',
   processingTime: 'processingTime',

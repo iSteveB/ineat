@@ -33,6 +33,7 @@ import {
   InvoiceItemResponseDto,
   InvoiceResponseDto,
 } from '../dto/invoice-response.dto';
+import { ImportDriveInvoiceDto } from '../dto/import-drive-invoice.dto';
 import { UpdateInvoiceItemDto } from '../dto/update-invoice-item.dto';
 import {
   ValidateInvoiceDto,
@@ -89,6 +90,7 @@ export class InvoiceController {
           type: 'string',
           format: 'binary',
         },
+        externalReference: { type: 'string' },
       },
       required: ['file'],
     },
@@ -108,11 +110,14 @@ export class InvoiceController {
   })
   async importDriveInvoice(
     @Req() req: AuthenticatedRequest,
+    @Body(new ValidationPipe({ transform: true, whitelist: true }))
+    importDto: ImportDriveInvoiceDto,
     @UploadedFile() file?: Express.Multer.File,
   ): Promise<DriveImportResponseDto> {
     const invoice = await this.invoiceService.importDriveInvoice(
       req.user,
       file as Express.Multer.File,
+      importDto.externalReference,
     );
 
     return {

@@ -58,6 +58,7 @@ export type InvoiceMinAggregateOutputType = {
   purchaseDate: Date | null
   invoiceNumber: string | null
   orderNumber: string | null
+  externalReference: string | null
   analysisProvider: string | null
   analysisConfidence: number | null
   processingTime: number | null
@@ -82,6 +83,7 @@ export type InvoiceMaxAggregateOutputType = {
   purchaseDate: Date | null
   invoiceNumber: string | null
   orderNumber: string | null
+  externalReference: string | null
   analysisProvider: string | null
   analysisConfidence: number | null
   processingTime: number | null
@@ -107,6 +109,7 @@ export type InvoiceCountAggregateOutputType = {
   purchaseDate: number
   invoiceNumber: number
   orderNumber: number
+  externalReference: number
   analysisProvider: number
   analysisConfidence: number
   processingTime: number
@@ -149,6 +152,7 @@ export type InvoiceMinAggregateInputType = {
   purchaseDate?: true
   invoiceNumber?: true
   orderNumber?: true
+  externalReference?: true
   analysisProvider?: true
   analysisConfidence?: true
   processingTime?: true
@@ -173,6 +177,7 @@ export type InvoiceMaxAggregateInputType = {
   purchaseDate?: true
   invoiceNumber?: true
   orderNumber?: true
+  externalReference?: true
   analysisProvider?: true
   analysisConfidence?: true
   processingTime?: true
@@ -198,6 +203,7 @@ export type InvoiceCountAggregateInputType = {
   purchaseDate?: true
   invoiceNumber?: true
   orderNumber?: true
+  externalReference?: true
   analysisProvider?: true
   analysisConfidence?: true
   processingTime?: true
@@ -310,6 +316,7 @@ export type InvoiceGroupByOutputType = {
   purchaseDate: Date | null
   invoiceNumber: string | null
   orderNumber: string | null
+  externalReference: string | null
   analysisProvider: string | null
   analysisConfidence: number | null
   processingTime: number | null
@@ -358,6 +365,7 @@ export type InvoiceWhereInput = {
   purchaseDate?: Prisma.DateTimeNullableFilter<"Invoice"> | Date | string | null
   invoiceNumber?: Prisma.StringNullableFilter<"Invoice"> | string | null
   orderNumber?: Prisma.StringNullableFilter<"Invoice"> | string | null
+  externalReference?: Prisma.StringNullableFilter<"Invoice"> | string | null
   analysisProvider?: Prisma.StringNullableFilter<"Invoice"> | string | null
   analysisConfidence?: Prisma.FloatNullableFilter<"Invoice"> | number | null
   processingTime?: Prisma.IntNullableFilter<"Invoice"> | number | null
@@ -387,6 +395,7 @@ export type InvoiceOrderByWithRelationInput = {
   purchaseDate?: Prisma.SortOrderInput | Prisma.SortOrder
   invoiceNumber?: Prisma.SortOrderInput | Prisma.SortOrder
   orderNumber?: Prisma.SortOrderInput | Prisma.SortOrder
+  externalReference?: Prisma.SortOrderInput | Prisma.SortOrder
   analysisProvider?: Prisma.SortOrderInput | Prisma.SortOrder
   analysisConfidence?: Prisma.SortOrderInput | Prisma.SortOrder
   processingTime?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -401,6 +410,7 @@ export type InvoiceOrderByWithRelationInput = {
 
 export type InvoiceWhereUniqueInput = Prisma.AtLeast<{
   id?: string
+  userId_externalReference?: Prisma.InvoiceUserIdExternalReferenceCompoundUniqueInput
   AND?: Prisma.InvoiceWhereInput | Prisma.InvoiceWhereInput[]
   OR?: Prisma.InvoiceWhereInput[]
   NOT?: Prisma.InvoiceWhereInput | Prisma.InvoiceWhereInput[]
@@ -419,6 +429,7 @@ export type InvoiceWhereUniqueInput = Prisma.AtLeast<{
   purchaseDate?: Prisma.DateTimeNullableFilter<"Invoice"> | Date | string | null
   invoiceNumber?: Prisma.StringNullableFilter<"Invoice"> | string | null
   orderNumber?: Prisma.StringNullableFilter<"Invoice"> | string | null
+  externalReference?: Prisma.StringNullableFilter<"Invoice"> | string | null
   analysisProvider?: Prisma.StringNullableFilter<"Invoice"> | string | null
   analysisConfidence?: Prisma.FloatNullableFilter<"Invoice"> | number | null
   processingTime?: Prisma.IntNullableFilter<"Invoice"> | number | null
@@ -429,7 +440,7 @@ export type InvoiceWhereUniqueInput = Prisma.AtLeast<{
   InvoiceItem?: Prisma.InvoiceItemListRelationFilter
   ProcessingEvent?: Prisma.InvoiceProcessingEventListRelationFilter
   User?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
-}, "id">
+}, "id" | "userId_externalReference">
 
 export type InvoiceOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -448,6 +459,7 @@ export type InvoiceOrderByWithAggregationInput = {
   purchaseDate?: Prisma.SortOrderInput | Prisma.SortOrder
   invoiceNumber?: Prisma.SortOrderInput | Prisma.SortOrder
   orderNumber?: Prisma.SortOrderInput | Prisma.SortOrder
+  externalReference?: Prisma.SortOrderInput | Prisma.SortOrder
   analysisProvider?: Prisma.SortOrderInput | Prisma.SortOrder
   analysisConfidence?: Prisma.SortOrderInput | Prisma.SortOrder
   processingTime?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -481,6 +493,7 @@ export type InvoiceScalarWhereWithAggregatesInput = {
   purchaseDate?: Prisma.DateTimeNullableWithAggregatesFilter<"Invoice"> | Date | string | null
   invoiceNumber?: Prisma.StringNullableWithAggregatesFilter<"Invoice"> | string | null
   orderNumber?: Prisma.StringNullableWithAggregatesFilter<"Invoice"> | string | null
+  externalReference?: Prisma.StringNullableWithAggregatesFilter<"Invoice"> | string | null
   analysisProvider?: Prisma.StringNullableWithAggregatesFilter<"Invoice"> | string | null
   analysisConfidence?: Prisma.FloatNullableWithAggregatesFilter<"Invoice"> | number | null
   processingTime?: Prisma.IntNullableWithAggregatesFilter<"Invoice"> | number | null
@@ -505,6 +518,7 @@ export type InvoiceCreateInput = {
   purchaseDate?: Date | string | null
   invoiceNumber?: string | null
   orderNumber?: string | null
+  externalReference?: string | null
   analysisProvider?: string | null
   analysisConfidence?: number | null
   processingTime?: number | null
@@ -534,6 +548,7 @@ export type InvoiceUncheckedCreateInput = {
   purchaseDate?: Date | string | null
   invoiceNumber?: string | null
   orderNumber?: string | null
+  externalReference?: string | null
   analysisProvider?: string | null
   analysisConfidence?: number | null
   processingTime?: number | null
@@ -561,6 +576,7 @@ export type InvoiceUpdateInput = {
   purchaseDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   invoiceNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   orderNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  externalReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   analysisProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   analysisConfidence?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   processingTime?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -590,6 +606,7 @@ export type InvoiceUncheckedUpdateInput = {
   purchaseDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   invoiceNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   orderNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  externalReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   analysisProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   analysisConfidence?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   processingTime?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -618,6 +635,7 @@ export type InvoiceCreateManyInput = {
   purchaseDate?: Date | string | null
   invoiceNumber?: string | null
   orderNumber?: string | null
+  externalReference?: string | null
   analysisProvider?: string | null
   analysisConfidence?: number | null
   processingTime?: number | null
@@ -642,6 +660,7 @@ export type InvoiceUpdateManyMutationInput = {
   purchaseDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   invoiceNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   orderNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  externalReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   analysisProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   analysisConfidence?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   processingTime?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -667,6 +686,7 @@ export type InvoiceUncheckedUpdateManyInput = {
   purchaseDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   invoiceNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   orderNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  externalReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   analysisProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   analysisConfidence?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   processingTime?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -678,6 +698,11 @@ export type InvoiceUncheckedUpdateManyInput = {
 export type InvoiceNullableScalarRelationFilter = {
   is?: Prisma.InvoiceWhereInput | null
   isNot?: Prisma.InvoiceWhereInput | null
+}
+
+export type InvoiceUserIdExternalReferenceCompoundUniqueInput = {
+  userId: string
+  externalReference: string
 }
 
 export type InvoiceCountOrderByAggregateInput = {
@@ -697,6 +722,7 @@ export type InvoiceCountOrderByAggregateInput = {
   purchaseDate?: Prisma.SortOrder
   invoiceNumber?: Prisma.SortOrder
   orderNumber?: Prisma.SortOrder
+  externalReference?: Prisma.SortOrder
   analysisProvider?: Prisma.SortOrder
   analysisConfidence?: Prisma.SortOrder
   processingTime?: Prisma.SortOrder
@@ -729,6 +755,7 @@ export type InvoiceMaxOrderByAggregateInput = {
   purchaseDate?: Prisma.SortOrder
   invoiceNumber?: Prisma.SortOrder
   orderNumber?: Prisma.SortOrder
+  externalReference?: Prisma.SortOrder
   analysisProvider?: Prisma.SortOrder
   analysisConfidence?: Prisma.SortOrder
   processingTime?: Prisma.SortOrder
@@ -753,6 +780,7 @@ export type InvoiceMinOrderByAggregateInput = {
   purchaseDate?: Prisma.SortOrder
   invoiceNumber?: Prisma.SortOrder
   orderNumber?: Prisma.SortOrder
+  externalReference?: Prisma.SortOrder
   analysisProvider?: Prisma.SortOrder
   analysisConfidence?: Prisma.SortOrder
   processingTime?: Prisma.SortOrder
@@ -902,6 +930,7 @@ export type InvoiceCreateWithoutExpenseInput = {
   purchaseDate?: Date | string | null
   invoiceNumber?: string | null
   orderNumber?: string | null
+  externalReference?: string | null
   analysisProvider?: string | null
   analysisConfidence?: number | null
   processingTime?: number | null
@@ -930,6 +959,7 @@ export type InvoiceUncheckedCreateWithoutExpenseInput = {
   purchaseDate?: Date | string | null
   invoiceNumber?: string | null
   orderNumber?: string | null
+  externalReference?: string | null
   analysisProvider?: string | null
   analysisConfidence?: number | null
   processingTime?: number | null
@@ -972,6 +1002,7 @@ export type InvoiceUpdateWithoutExpenseInput = {
   purchaseDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   invoiceNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   orderNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  externalReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   analysisProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   analysisConfidence?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   processingTime?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -1000,6 +1031,7 @@ export type InvoiceUncheckedUpdateWithoutExpenseInput = {
   purchaseDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   invoiceNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   orderNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  externalReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   analysisProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   analysisConfidence?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   processingTime?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -1026,6 +1058,7 @@ export type InvoiceCreateWithoutProcessingEventInput = {
   purchaseDate?: Date | string | null
   invoiceNumber?: string | null
   orderNumber?: string | null
+  externalReference?: string | null
   analysisProvider?: string | null
   analysisConfidence?: number | null
   processingTime?: number | null
@@ -1054,6 +1087,7 @@ export type InvoiceUncheckedCreateWithoutProcessingEventInput = {
   purchaseDate?: Date | string | null
   invoiceNumber?: string | null
   orderNumber?: string | null
+  externalReference?: string | null
   analysisProvider?: string | null
   analysisConfidence?: number | null
   processingTime?: number | null
@@ -1096,6 +1130,7 @@ export type InvoiceUpdateWithoutProcessingEventInput = {
   purchaseDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   invoiceNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   orderNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  externalReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   analysisProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   analysisConfidence?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   processingTime?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -1124,6 +1159,7 @@ export type InvoiceUncheckedUpdateWithoutProcessingEventInput = {
   purchaseDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   invoiceNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   orderNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  externalReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   analysisProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   analysisConfidence?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   processingTime?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -1150,6 +1186,7 @@ export type InvoiceCreateWithoutInvoiceItemInput = {
   purchaseDate?: Date | string | null
   invoiceNumber?: string | null
   orderNumber?: string | null
+  externalReference?: string | null
   analysisProvider?: string | null
   analysisConfidence?: number | null
   processingTime?: number | null
@@ -1178,6 +1215,7 @@ export type InvoiceUncheckedCreateWithoutInvoiceItemInput = {
   purchaseDate?: Date | string | null
   invoiceNumber?: string | null
   orderNumber?: string | null
+  externalReference?: string | null
   analysisProvider?: string | null
   analysisConfidence?: number | null
   processingTime?: number | null
@@ -1220,6 +1258,7 @@ export type InvoiceUpdateWithoutInvoiceItemInput = {
   purchaseDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   invoiceNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   orderNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  externalReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   analysisProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   analysisConfidence?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   processingTime?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -1248,6 +1287,7 @@ export type InvoiceUncheckedUpdateWithoutInvoiceItemInput = {
   purchaseDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   invoiceNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   orderNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  externalReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   analysisProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   analysisConfidence?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   processingTime?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -1274,6 +1314,7 @@ export type InvoiceCreateWithoutUserInput = {
   purchaseDate?: Date | string | null
   invoiceNumber?: string | null
   orderNumber?: string | null
+  externalReference?: string | null
   analysisProvider?: string | null
   analysisConfidence?: number | null
   processingTime?: number | null
@@ -1301,6 +1342,7 @@ export type InvoiceUncheckedCreateWithoutUserInput = {
   purchaseDate?: Date | string | null
   invoiceNumber?: string | null
   orderNumber?: string | null
+  externalReference?: string | null
   analysisProvider?: string | null
   analysisConfidence?: number | null
   processingTime?: number | null
@@ -1358,6 +1400,7 @@ export type InvoiceScalarWhereInput = {
   purchaseDate?: Prisma.DateTimeNullableFilter<"Invoice"> | Date | string | null
   invoiceNumber?: Prisma.StringNullableFilter<"Invoice"> | string | null
   orderNumber?: Prisma.StringNullableFilter<"Invoice"> | string | null
+  externalReference?: Prisma.StringNullableFilter<"Invoice"> | string | null
   analysisProvider?: Prisma.StringNullableFilter<"Invoice"> | string | null
   analysisConfidence?: Prisma.FloatNullableFilter<"Invoice"> | number | null
   processingTime?: Prisma.IntNullableFilter<"Invoice"> | number | null
@@ -1382,6 +1425,7 @@ export type InvoiceCreateManyUserInput = {
   purchaseDate?: Date | string | null
   invoiceNumber?: string | null
   orderNumber?: string | null
+  externalReference?: string | null
   analysisProvider?: string | null
   analysisConfidence?: number | null
   processingTime?: number | null
@@ -1406,6 +1450,7 @@ export type InvoiceUpdateWithoutUserInput = {
   purchaseDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   invoiceNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   orderNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  externalReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   analysisProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   analysisConfidence?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   processingTime?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -1433,6 +1478,7 @@ export type InvoiceUncheckedUpdateWithoutUserInput = {
   purchaseDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   invoiceNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   orderNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  externalReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   analysisProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   analysisConfidence?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   processingTime?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -1460,6 +1506,7 @@ export type InvoiceUncheckedUpdateManyWithoutUserInput = {
   purchaseDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   invoiceNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   orderNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  externalReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   analysisProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   analysisConfidence?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   processingTime?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -1534,6 +1581,7 @@ export type InvoiceSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   purchaseDate?: boolean
   invoiceNumber?: boolean
   orderNumber?: boolean
+  externalReference?: boolean
   analysisProvider?: boolean
   analysisConfidence?: boolean
   processingTime?: boolean
@@ -1564,6 +1612,7 @@ export type InvoiceSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   purchaseDate?: boolean
   invoiceNumber?: boolean
   orderNumber?: boolean
+  externalReference?: boolean
   analysisProvider?: boolean
   analysisConfidence?: boolean
   processingTime?: boolean
@@ -1590,6 +1639,7 @@ export type InvoiceSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   purchaseDate?: boolean
   invoiceNumber?: boolean
   orderNumber?: boolean
+  externalReference?: boolean
   analysisProvider?: boolean
   analysisConfidence?: boolean
   processingTime?: boolean
@@ -1616,6 +1666,7 @@ export type InvoiceSelectScalar = {
   purchaseDate?: boolean
   invoiceNumber?: boolean
   orderNumber?: boolean
+  externalReference?: boolean
   analysisProvider?: boolean
   analysisConfidence?: boolean
   processingTime?: boolean
@@ -1624,7 +1675,7 @@ export type InvoiceSelectScalar = {
   updatedAt?: boolean
 }
 
-export type InvoiceOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "pdfUrl" | "status" | "processingStage" | "processingProgress" | "processingAttempt" | "stageStartedAt" | "stageCompletedAt" | "processingErrorCode" | "rawAnalysisData" | "merchantName" | "totalAmount" | "purchaseDate" | "invoiceNumber" | "orderNumber" | "analysisProvider" | "analysisConfidence" | "processingTime" | "errorMessage" | "createdAt" | "updatedAt", ExtArgs["result"]["invoice"]>
+export type InvoiceOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "pdfUrl" | "status" | "processingStage" | "processingProgress" | "processingAttempt" | "stageStartedAt" | "stageCompletedAt" | "processingErrorCode" | "rawAnalysisData" | "merchantName" | "totalAmount" | "purchaseDate" | "invoiceNumber" | "orderNumber" | "externalReference" | "analysisProvider" | "analysisConfidence" | "processingTime" | "errorMessage" | "createdAt" | "updatedAt", ExtArgs["result"]["invoice"]>
 export type InvoiceInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   Expense?: boolean | Prisma.Invoice$ExpenseArgs<ExtArgs>
   InvoiceItem?: boolean | Prisma.Invoice$InvoiceItemArgs<ExtArgs>
@@ -1664,6 +1715,7 @@ export type $InvoicePayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     purchaseDate: Date | null
     invoiceNumber: string | null
     orderNumber: string | null
+    externalReference: string | null
     analysisProvider: string | null
     analysisConfidence: number | null
     processingTime: number | null
@@ -2113,6 +2165,7 @@ export interface InvoiceFieldRefs {
   readonly purchaseDate: Prisma.FieldRef<"Invoice", 'DateTime'>
   readonly invoiceNumber: Prisma.FieldRef<"Invoice", 'String'>
   readonly orderNumber: Prisma.FieldRef<"Invoice", 'String'>
+  readonly externalReference: Prisma.FieldRef<"Invoice", 'String'>
   readonly analysisProvider: Prisma.FieldRef<"Invoice", 'String'>
   readonly analysisConfidence: Prisma.FieldRef<"Invoice", 'Float'>
   readonly processingTime: Prisma.FieldRef<"Invoice", 'Int'>

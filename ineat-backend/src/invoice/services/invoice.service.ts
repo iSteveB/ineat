@@ -57,6 +57,7 @@ const INVOICE_VALIDATION_TRANSACTION_TIMEOUT_MS = 15_000;
 const INVOICE_DOCUMENT_BATCH_SIZE = 100;
 const UNVALIDATED_INVOICE_RETENTION_MS = 7 * 24 * 60 * 60_000;
 const FAILED_INVOICE_RETENTION_MS = 24 * 60 * 60_000;
+const STALE_PROCESSING_MS = 15 * 60_000;
 
 @Injectable()
 export class InvoiceService {
@@ -76,7 +77,19 @@ export class InvoiceService {
     private readonly cloudinary: CloudinaryService,
   ) {}
 
-  async importDriveInvoice(user: InvoiceUser, file: Express.Multer.File) {
+  async importDriveInvoice(
+    user: InvoiceUser,
+    file: Express.Multer.File,
+    externalReference?: string,
+  ) {
+    if (externalReference) {
+      const existing = await this.findReusableInvoice(
+        user.id,
+        externalReference,
+      );
+      if (existing) return this.getInvoiceForUser(user.id, existing.id);
+    }
+
     await this.usageQuotaService.assertCanConsume(user, 'DRIVE_IMPORT');
 
     let pdfUrl: string;
@@ -114,6 +127,7 @@ export class InvoiceService {
           id: invoiceId,
           userId: user.id,
           pdfUrl,
+          externalReference,
           status: InvoiceStatus.PROCESSING,
           processingStage: InvoiceProcessingStage.UPLOADED,
           processingProgress: 10,
@@ -133,6 +147,14 @@ export class InvoiceService {
       });
     } catch (error) {
       await this.deleteOrphanedInvoiceDocument(pdfUrl, invoiceId);
+      // Two imports of the same invoice at once: keep the first one.
+      if (externalReference && this.isUniqueConstraintError(error)) {
+        const existing = await this.findReusableInvoice(
+          user.id,
+          externalReference,
+        );
+        if (existing) return this.getInvoiceForUser(user.id, existing.id);
+      }
       throw error;
     }
 
@@ -167,14 +189,52 @@ export class InvoiceService {
       return this.getInvoiceForUser(user.id, invoice.id);
     }
 
-    try {
-      // Always analyze the sanitized Cloudinary copy. Passing file.buffer here
-      // would bypass anonymization when the synchronous mode is enabled.
-      await this.processInvoiceAnalysis(invoice, user, undefined, 1);
-      return this.getInvoiceForUser(user.id, invoice.id);
-    } catch {
-      throw new BadRequestException("La facture n'a pas pu être analysée");
+    // Without a queue, the analysis runs in this process after the response: it
+    // can take several minutes, longer than a client should wait.
+    // Always analyze the sanitized Cloudinary copy. Passing file.buffer here
+    // would bypass anonymization.
+    void this.processInvoiceAnalysis(invoice, user, undefined, 1).catch(
+      (error: unknown) =>
+        this.logger.error(
+          `Background invoice analysis failed invoiceId=${invoice.id}: ${error instanceof Error ? error.message : String(error)}`,
+        ),
+    );
+    return this.getInvoiceForUser(user.id, invoice.id);
+  }
+
+  /**
+   * Finds the invoice already imported under this reference. A failed or
+   * abandoned import gives its reference back so that it can be sent again.
+   */
+  private async findReusableInvoice(
+    userId: string,
+    externalReference: string,
+  ): Promise<{ id: string } | null> {
+    const invoice = await this.prisma.invoice.findUnique({
+      where: { userId_externalReference: { userId, externalReference } },
+      select: { id: true, status: true, updatedAt: true },
+    });
+    if (!invoice) return null;
+
+    const isAbandoned =
+      invoice.status === InvoiceStatus.PROCESSING &&
+      Date.now() - invoice.updatedAt.getTime() > STALE_PROCESSING_MS;
+    if (invoice.status !== InvoiceStatus.FAILED && !isAbandoned) {
+      return invoice;
     }
+
+    await this.prisma.invoice.update({
+      where: { id: invoice.id },
+      data: { externalReference: null },
+    });
+    return null;
+  }
+
+  private isUniqueConstraintError(error: unknown): boolean {
+    return (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2002'
+    );
   }
 
   async processQueuedInvoice(
@@ -244,13 +304,14 @@ export class InvoiceService {
       );
       const processingTime = Date.now() - startedAt;
 
+      await this.completeInvoiceAnalysis(invoice.id, analysis, processingTime);
+      // Counted last, so that a failed import does not use up the quota.
       await this.usageQuotaService.recordSuccessfulUsage(
         user,
         'DRIVE_IMPORT',
         new Date(),
         `invoice:${invoice.id}`,
       );
-      await this.completeInvoiceAnalysis(invoice.id, analysis, processingTime);
 
       this.logInvoiceEvent({
         event: 'invoice_analysis_completed',

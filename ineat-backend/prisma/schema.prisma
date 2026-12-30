@@ -242,6 +242,7 @@ model Invoice {
   purchaseDate        DateTime?
   invoiceNumber       String?
   orderNumber         String?
+  externalReference   String?
   analysisProvider    String?
   analysisConfidence  Float?
   processingTime      Int?
@@ -253,6 +254,7 @@ model Invoice {
   ProcessingEvent     InvoiceProcessingEvent[]
   User                User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@unique([userId, externalReference])
   @@index([createdAt])
   @@index([purchaseDate])
   @@index([status])
