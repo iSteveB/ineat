@@ -1,21 +1,16 @@
 import { z } from 'zod';
 
-import { API_URL } from '@/lib/api-url';
-import { authClient } from '@/lib/auth-client';
+import { ApiError, ApiNetworkError, requestApi } from '@/lib/api';
 
 export const INVOICE_MAX_SIZE_BYTES = 5 * 1024 * 1024;
 const UPLOAD_TIMEOUT_MS = 120_000;
-const REQUEST_TIMEOUT_MS = 15_000;
 const POLL_INTERVAL_MS = 3_000;
 const MAX_POLL_FAILURES = 5;
 const ANALYSIS_TIMEOUT_MS = 15 * 60_000;
-const DEFAULT_ERROR = 'La facture n’a pas pu être envoyée. Réessayez.';
-const NETWORK_ERROR =
-  'InEat ne répond pas. Vérifiez votre connexion internet, puis réessayez.';
+const DEFAULT_ERROR = 'La réponse d’InEat est illisible. Réessayez.';
 const ANALYSIS_ERROR = 'L’analyse de la facture n’a pas abouti. Réessayez.';
 const ANALYSIS_TIMEOUT_ERROR =
   'L’analyse prend plus de temps que prévu. Revenez dans quelques minutes.';
-const SESSION_ERROR = 'Votre session InEat a expiré. Reconnectez-vous.';
 
 const ImportedInvoiceSchema = z.object({
   id: z.string(),
@@ -23,7 +18,6 @@ const ImportedInvoiceSchema = z.object({
   items: z.array(z.object({ id: z.string() })),
 });
 const ImportResponseSchema = z.object({ data: ImportedInvoiceSchema });
-const ErrorResponseSchema = z.object({ message: z.string() });
 
 export type ImportedInvoice = z.infer<typeof ImportedInvoiceSchema>;
 
@@ -31,51 +25,6 @@ export type ImportedInvoice = z.infer<typeof ImportedInvoiceSchema>;
 interface InMemoryFile extends Pick<Blob, 'type' | 'bytes'> {
   name: string;
 }
-
-/** Erreur dont le message peut être montré tel quel. */
-export class InvoiceImportError extends Error {}
-class InvoiceNetworkError extends InvoiceImportError {}
-
-const readJson = async (response: Response): Promise<unknown> => {
-  try {
-    return (await response.json()) as unknown;
-  } catch {
-    return null;
-  }
-};
-
-const requestApi = async (
-  path: string,
-  init: RequestInit,
-  timeoutMs: number,
-): Promise<unknown> => {
-  const controller = new AbortController();
-  const timer = setTimeout((): void => controller.abort(), timeoutMs);
-  let response: Response;
-  let body: unknown;
-  try {
-    response = await fetch(`${API_URL}${path}`, {
-      ...init,
-      headers: { cookie: authClient.getCookie() },
-      credentials: 'omit',
-      signal: controller.signal,
-    });
-    body = await readJson(response);
-  } catch {
-    throw new InvoiceNetworkError(NETWORK_ERROR);
-  } finally {
-    clearTimeout(timer);
-  }
-
-  if (response.status === 401) throw new InvoiceImportError(SESSION_ERROR);
-  if (!response.ok) {
-    const error = ErrorResponseSchema.safeParse(body);
-    throw new InvoiceImportError(
-      error.success ? error.data.message : DEFAULT_ERROR,
-    );
-  }
-  return body;
-};
 
 /**
  * Envoie une facture PDF à l'import existant, sans l'écrire sur le téléphone.
@@ -100,7 +49,7 @@ export const importInvoicePdf = async (
     UPLOAD_TIMEOUT_MS,
   );
   const imported = ImportResponseSchema.safeParse(body);
-  if (!imported.success) throw new InvoiceImportError(DEFAULT_ERROR);
+  if (!imported.success) throw new ApiError(DEFAULT_ERROR);
   return imported.data.data;
 };
 
@@ -116,13 +65,13 @@ export const waitForInvoice = async (
 
   while (shouldContinue()) {
     if (current.processingStage === 'FAILED') {
-      throw new InvoiceImportError(ANALYSIS_ERROR);
+      throw new ApiError(ANALYSIS_ERROR);
     }
     if (['READY_FOR_REVIEW', 'VALIDATED'].includes(current.processingStage)) {
       return current;
     }
     if (Date.now() > deadline) {
-      throw new InvoiceImportError(ANALYSIS_TIMEOUT_ERROR);
+      throw new ApiError(ANALYSIS_TIMEOUT_ERROR);
     }
     onProgress(current.processingStage);
     await new Promise<void>((resolve: () => void): void => {
@@ -131,15 +80,15 @@ export const waitForInvoice = async (
 
     try {
       const latest = ImportedInvoiceSchema.safeParse(
-        await requestApi(`/invoices/${invoice.id}`, {}, REQUEST_TIMEOUT_MS),
+        await requestApi(`/invoices/${invoice.id}`),
       );
-      if (!latest.success) throw new InvoiceImportError(DEFAULT_ERROR);
+      if (!latest.success) throw new ApiError(DEFAULT_ERROR);
       current = latest.data;
       failures = 0;
     } catch (error) {
       // Une coupure passagère n'interrompt pas l'analyse.
       failures += 1;
-      const isTemporary: boolean = error instanceof InvoiceNetworkError;
+      const isTemporary: boolean = error instanceof ApiNetworkError;
       if (!isTemporary || failures >= MAX_POLL_FAILURES) throw error;
     }
   }

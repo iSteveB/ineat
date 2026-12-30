@@ -1,15 +1,28 @@
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import type { ReactElement } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { authClient } from '@/lib/auth-client';
+import { formatDate } from '@/lib/format';
+import { listPendingInvoices } from '@/lib/invoice-review';
+import type { PendingInvoice } from '@/lib/invoice-review';
 
 /** Accueil provisoire : il confirme la connexion en attendant l'inventaire. */
 export default function HomeScreen(): ReactElement {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { data: session } = authClient.useSession();
   const [error, setError] = useState<string | null>(null);
+  const [invoices, setInvoices] = useState<PendingInvoice[]>([]);
+
+  useFocusEffect(
+    useCallback((): void => {
+      // Sans réseau, l'accueil garde la dernière liste connue.
+      listPendingInvoices().then(setInvoices, (): void => undefined);
+    }, []),
+  );
 
   const handleSignOut = async (): Promise<void> => {
     try {
@@ -21,7 +34,14 @@ export default function HomeScreen(): ReactElement {
   };
 
   return (
-    <View className="flex-1 items-center justify-center gap-6 bg-canvas px-6">
+    <ScrollView
+      className="flex-1 bg-canvas"
+      contentContainerClassName="grow items-center justify-center gap-6 px-6"
+      contentContainerStyle={{
+        paddingTop: insets.top + 24,
+        paddingBottom: insets.bottom + 24,
+      }}
+    >
       <Text
         accessibilityRole="header"
         className="text-center font-sans-bold text-3xl text-neutral-900"
@@ -33,6 +53,38 @@ export default function HomeScreen(): ReactElement {
       </Text>
       {error !== null && (
         <Text className="font-sans text-base text-danger-700">{error}</Text>
+      )}
+      {invoices.length > 0 && (
+        <View className="w-full gap-3">
+          <Text
+            accessibilityRole="header"
+            className="font-sans-bold text-xl text-neutral-900"
+          >
+            Courses à ranger
+          </Text>
+          {invoices.map(
+            (invoice: PendingInvoice): ReactElement => (
+              <Pressable
+                key={invoice.id}
+                accessibilityRole="button"
+                onPress={(): void =>
+                  router.push({
+                    pathname: '/invoice/[id]',
+                    params: { id: invoice.id },
+                  })
+                }
+                className="gap-1 rounded-lg border border-neutral-200 bg-surface p-4 active:bg-neutral-50"
+              >
+                <Text className="font-sans-medium text-base text-neutral-900">
+                  {invoice.merchantName ?? 'Facture'}
+                </Text>
+                <Text className="font-sans text-sm text-neutral-600">
+                  {`${formatDate(invoice.purchaseDate ?? invoice.createdAt)} · ${invoice.pendingItemCount} ${invoice.pendingItemCount === 1 ? 'produit' : 'produits'}`}
+                </Text>
+              </Pressable>
+            ),
+          )}
+        </View>
       )}
       <Pressable
         accessibilityRole="button"
@@ -52,6 +104,6 @@ export default function HomeScreen(): ReactElement {
           Se déconnecter
         </Text>
       </Pressable>
-    </View>
+    </ScrollView>
   );
 }

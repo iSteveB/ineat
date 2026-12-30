@@ -9,6 +9,7 @@ import type {
   WebViewNavigation,
 } from 'react-native-webview';
 
+import { ApiError, getErrorMessage } from '@/lib/api';
 import { authClient } from '@/lib/auth-client';
 import {
   buildDownloadScript,
@@ -21,11 +22,7 @@ import {
   saveKnownInvoices,
 } from '@/lib/carrefour';
 import type { CarrefourMessage, CarrefourPage } from '@/lib/carrefour';
-import {
-  importInvoicePdf,
-  InvoiceImportError,
-  waitForInvoice,
-} from '@/lib/invoices';
+import { importInvoicePdf, waitForInvoice } from '@/lib/invoices';
 import type { ImportedInvoice } from '@/lib/invoices';
 
 type Phase =
@@ -92,6 +89,7 @@ export default function CarrefourScreen(): ReactElement {
   const [progress, setProgress] = useState<string>('');
   const [step, setStep] = useState<string>('');
   const [summary, setSummary] = useState<string>('');
+  const [importedIds, setImportedIds] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect((): (() => void) => {
@@ -160,7 +158,7 @@ export default function CarrefourScreen(): ReactElement {
         const base64: string | null = await downloadInvoice(key);
         if (!isMountedRef.current) return;
         if (base64 === null) {
-          throw new InvoiceImportError(
+          throw new ApiError(
             'Carrefour n’a pas fourni la facture. Réessayez dans un instant.',
           );
         }
@@ -182,12 +180,9 @@ export default function CarrefourScreen(): ReactElement {
       setError(null);
     } catch (importError) {
       hasFailed = true;
-      setError(
-        importError instanceof InvoiceImportError
-          ? importError.message
-          : 'L’import s’est interrompu. Réessayez dans un instant.',
-      );
+      setError(getErrorMessage(importError));
     }
+    setImportedIds(imported.map(({ id }: ImportedInvoice): string => id));
     setSummary(
       hasFailed && imported.length === 0 ? '' : describeImports(imported),
     );
@@ -228,7 +223,18 @@ export default function CarrefourScreen(): ReactElement {
     else void importInvoices(message.keys);
   };
 
+  // Plusieurs factures : l'accueil les liste, une par une.
+  const reviewProducts = (): void => {
+    const [invoiceId] = importedIds;
+    if (importedIds.length === 1 && invoiceId !== undefined) {
+      router.replace({ pathname: '/invoice/[id]', params: { id: invoiceId } });
+    } else {
+      router.back();
+    }
+  };
+
   const openCarrefour = (): void => {
+    setImportedIds([]);
     isListingRef.current = false;
     setError(null);
     setSummary('');
@@ -243,6 +249,7 @@ export default function CarrefourScreen(): ReactElement {
     phase === 'opening' ||
     phase === 'listing' ||
     phase === 'importing';
+  const hasImported: boolean = phase === 'done' && importedIds.length > 0;
   const showWebsite: boolean = phase === 'login' || phase === 'attention';
   const hasWebView: boolean = phase !== 'loading' && phase !== 'intro';
 
@@ -350,18 +357,37 @@ export default function CarrefourScreen(): ReactElement {
                 </Text>
               </View>
             )}
+            {hasImported && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={reviewProducts}
+                className="h-12 items-center justify-center rounded-md bg-accent-600 active:bg-accent-800"
+              >
+                <Text className="font-sans-medium text-base text-surface">
+                  Vérifier les produits
+                </Text>
+              </Pressable>
+            )}
             {(phase === 'intro' || phase === 'done') && (
               <Pressable
                 accessibilityRole="button"
                 onPress={openCarrefour}
-                className="h-12 items-center justify-center rounded-md bg-accent-600 active:bg-accent-800"
+                className={`h-12 items-center justify-center rounded-md ${
+                  hasImported
+                    ? 'border border-neutral-300 bg-surface active:bg-neutral-100'
+                    : 'bg-accent-600 active:bg-accent-800'
+                }`}
               >
-                <Text className="font-sans-medium text-base text-surface">
+                <Text
+                  className={`font-sans-medium text-base ${
+                    hasImported ? 'text-neutral-900' : 'text-surface'
+                  }`}
+                >
                   {phase === 'intro'
                     ? 'Continuer vers Carrefour'
                     : error !== null
                       ? 'Réessayer'
-                      : 'Vérifier à nouveau'}
+                      : 'Chercher d’autres factures'}
                 </Text>
               </Pressable>
             )}
