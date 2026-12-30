@@ -73,6 +73,7 @@ export class InvoiceAnonymizationService {
 
       return anonymizedPdf;
     } catch (error) {
+      this.logger.error(`Invoice anonymizer failed: ${this.describe(error)}`);
       throw new InvoiceAnonymizationError(
         "La facture n'a pas pu être anonymisée",
         error,
@@ -80,6 +81,15 @@ export class InvoiceAnonymizationService {
     } finally {
       await rm(workingDirectory, { recursive: true, force: true });
     }
+  }
+
+  // The last stderr line names the cause (missing module, OCR timeout...).
+  private describe(error: unknown): string {
+    if (!(error instanceof Error)) return String(error);
+    const { stderr } = error as Error & { stderr?: unknown };
+    const lastLine =
+      typeof stderr === 'string' ? stderr.trim().split('\n').pop() : undefined;
+    return lastLine || error.message;
   }
 
   private assertPdf(buffer: Buffer): void {
