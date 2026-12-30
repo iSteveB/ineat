@@ -18,12 +18,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Choice } from '@/components/choice';
 import { getErrorMessage } from '@/lib/api';
 import { formatFullDate } from '@/lib/format';
-import { getCatalogName, STORAGE_LOCATIONS } from '@/lib/invoice-review';
+import { getCatalogName } from '@/lib/invoice-review';
 import type {
   Category,
   InvoiceItem,
   InvoiceItemChanges,
 } from '@/lib/invoice-review';
+import { STORAGE_LOCATIONS } from '@/lib/storage-locations';
 
 interface InvoiceItemEditorProps {
   item: InvoiceItem;
@@ -162,83 +163,83 @@ export function InvoiceItemEditor({
       }}
       statusBarTranslucent
     >
-      <KeyboardAvoidingView
-        behavior="padding"
-        className="flex-1 bg-canvas"
-        style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
-      >
-        <View className="h-12 flex-row items-center px-3">
-          <Pressable
-            accessibilityRole="button"
-            disabled={isSaving}
-            onPress={onClose}
-            className="h-12 justify-center px-3"
-          >
-            <Text className="font-sans-medium text-base text-accent-700">
-              Annuler
-            </Text>
-          </Pressable>
-        </View>
-
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          contentContainerClassName="gap-6 px-6 pb-6"
+      {/* Cette vue impose sa propre marge basse : celles de l'écran vont dedans. */}
+      <KeyboardAvoidingView behavior="padding" className="flex-1 bg-canvas">
+        <View
+          className="flex-1"
+          style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
         >
-          <Text
-            accessibilityRole="header"
-            className="font-sans-bold text-3xl text-neutral-900"
-          >
-            Modifier le produit
-          </Text>
+          <View className="h-12 flex-row items-center px-3">
+            <Pressable
+              accessibilityRole="button"
+              disabled={isSaving}
+              onPress={onClose}
+              className="h-12 justify-center px-3"
+            >
+              <Text className="font-sans-medium text-base text-accent-700">
+                Annuler
+              </Text>
+            </Pressable>
+          </View>
 
-          {catalogName === null ? (
-            <Field label="Nom">
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            contentContainerClassName="gap-6 px-6 pb-6"
+          >
+            <Text
+              accessibilityRole="header"
+              className="font-sans-bold text-3xl text-neutral-900"
+            >
+              Modifier le produit
+            </Text>
+
+            {catalogName === null ? (
+              <Field label="Nom">
+                <TextInput
+                  accessibilityLabel="Nom"
+                  editable={!isSaving}
+                  onChangeText={setName}
+                  value={name}
+                  className={INPUT_CLASS_NAME}
+                />
+              </Field>
+            ) : (
+              <Field
+                label="Nom"
+                hint="Ce nom vient de la fiche du produit. C’est lui que vous verrez dans votre stock."
+              >
+                <Text className="font-sans text-base text-neutral-900">
+                  {catalogName}
+                </Text>
+              </Field>
+            )}
+
+            <Field
+              label="Prix payé (€)"
+              hint={
+                item.quantity > 1
+                  ? `Pour les ${item.quantity} unités.`
+                  : undefined
+              }
+            >
               <TextInput
-                accessibilityLabel="Nom"
+                accessibilityLabel="Prix payé en euros"
                 editable={!isSaving}
-                onChangeText={setName}
-                value={name}
+                inputMode="decimal"
+                onChangeText={setPrice}
+                placeholder="0,00"
+                placeholderTextColorClassName="accent-neutral-500"
+                value={price}
                 className={INPUT_CLASS_NAME}
               />
             </Field>
-          ) : (
-            <Field
-              label="Nom"
-              hint="Ce nom vient de la fiche du produit. C’est lui que vous verrez dans votre stock."
-            >
-              <Text className="font-sans text-base text-neutral-900">
-                {catalogName}
-              </Text>
-            </Field>
-          )}
 
-          <Field
-            label="Prix payé (€)"
-            hint={
-              item.quantity > 1
-                ? `Pour les ${item.quantity} unités.`
-                : undefined
-            }
-          >
-            <TextInput
-              accessibilityLabel="Prix payé en euros"
-              editable={!isSaving}
-              inputMode="decimal"
-              onChangeText={setPrice}
-              placeholder="0,00"
-              placeholderTextColorClassName="accent-neutral-500"
-              value={price}
-              className={INPUT_CLASS_NAME}
-            />
-          </Field>
-
-          <Field label="Rangement">
-            <View
-              accessibilityRole="radiogroup"
-              className="flex-row flex-wrap gap-2"
-            >
-              {STORAGE_LOCATIONS.map(
-                (location: string): ReactElement => (
+            <Field label="Rangement">
+              <View
+                accessibilityRole="radiogroup"
+                className="flex-row flex-wrap gap-2"
+              >
+                {STORAGE_LOCATIONS.map((location: string): ReactElement => (
                   <Choice
                     key={location}
                     label={location}
@@ -246,114 +247,114 @@ export function InvoiceItemEditor({
                     isDisabled={isSaving}
                     onPress={(): void => setStorage(location)}
                   />
-                ),
-              )}
-            </View>
-          </Field>
-
-          <Field
-            label="Date de péremption"
-            hint={
-              isEstimated
-                ? 'Date estimée par InEat. Vérifiez-la sur l’emballage.'
-                : undefined
-            }
-          >
-            <View className="flex-row gap-2">
-              <Pressable
-                accessibilityLabel={
-                  day === null
-                    ? 'Choisir une date de péremption'
-                    : `Date de péremption : ${formatFullDate(day)}`
-                }
-                accessibilityRole="button"
-                disabled={isSaving}
-                onPress={(): void => setIsPickerOpen(!isPickerOpen)}
-                className="h-12 flex-1 justify-center rounded-md border border-neutral-400 bg-surface px-3 active:bg-neutral-100"
-              >
-                <Text
-                  className={`font-sans text-base ${
-                    day === null ? 'text-neutral-500' : 'text-neutral-900'
-                  }`}
-                >
-                  {day === null ? 'Choisir une date' : formatFullDate(day)}
-                </Text>
-              </Pressable>
-              {day !== null && (
-                <Pressable
-                  accessibilityLabel="Retirer la date de péremption"
-                  accessibilityRole="button"
-                  disabled={isSaving}
-                  onPress={(): void => {
-                    setDay(null);
-                    setIsPickerOpen(false);
-                  }}
-                  className="h-12 justify-center px-3"
-                >
-                  <Text className="font-sans-medium text-sm text-accent-700">
-                    Retirer
-                  </Text>
-                </Pressable>
-              )}
-            </View>
-            {isPickerOpen && (
-              <DateTimePicker
-                mode="date"
-                locale="fr-FR"
-                display={Platform.OS === 'ios' ? 'inline' : 'default'}
-                value={day === null ? new Date() : toLocalDate(day)}
-                onValueChange={handlePick}
-                onDismiss={(): void => setIsPickerOpen(false)}
-              />
-            )}
-          </Field>
-
-          {!hasKnownProduct && (
-            <Field label="Catégorie">
-              <View
-                accessibilityRole="radiogroup"
-                className="flex-row flex-wrap gap-2"
-              >
-                {categories.map(
-                  ({ slug, name: categoryName }: Category): ReactElement => (
-                    <Choice
-                      key={slug}
-                      label={categoryName}
-                      isActive={category === slug}
-                      isDisabled={isSaving}
-                      onPress={(): void => setCategory(slug)}
-                    />
-                  ),
-                )}
+                ))}
               </View>
             </Field>
-          )}
-        </ScrollView>
 
-        <View className="gap-3 border-t border-neutral-200 bg-surface px-6 py-3">
-          {error !== null && (
-            <View
-              accessibilityRole="alert"
-              accessibilityLiveRegion="polite"
-              className="rounded-md bg-danger-50 p-3"
+            <Field
+              label="Date de péremption"
+              hint={
+                isEstimated
+                  ? 'Date estimée par InEat. Vérifiez-la sur l’emballage.'
+                  : undefined
+              }
             >
-              <Text className="font-sans text-base text-danger-700">
-                {error}
+              <View className="flex-row gap-2">
+                <Pressable
+                  accessibilityLabel={
+                    day === null
+                      ? 'Choisir une date de péremption'
+                      : `Date de péremption : ${formatFullDate(day)}`
+                  }
+                  accessibilityRole="button"
+                  disabled={isSaving}
+                  onPress={(): void => setIsPickerOpen(!isPickerOpen)}
+                  className="h-12 flex-1 justify-center rounded-md border border-neutral-400 bg-surface px-3 active:bg-neutral-100"
+                >
+                  <Text
+                    className={`font-sans text-base ${
+                      day === null ? 'text-neutral-500' : 'text-neutral-900'
+                    }`}
+                  >
+                    {day === null ? 'Choisir une date' : formatFullDate(day)}
+                  </Text>
+                </Pressable>
+                {day !== null && (
+                  <Pressable
+                    accessibilityLabel="Retirer la date de péremption"
+                    accessibilityRole="button"
+                    disabled={isSaving}
+                    onPress={(): void => {
+                      setDay(null);
+                      setIsPickerOpen(false);
+                    }}
+                    className="h-12 justify-center px-3"
+                  >
+                    <Text className="font-sans-medium text-sm text-accent-700">
+                      Retirer
+                    </Text>
+                  </Pressable>
+                )}
+              </View>
+              {isPickerOpen && (
+                <DateTimePicker
+                  mode="date"
+                  locale="fr-FR"
+                  display={Platform.OS === 'ios' ? 'inline' : 'default'}
+                  value={day === null ? new Date() : toLocalDate(day)}
+                  onValueChange={handlePick}
+                  onDismiss={(): void => setIsPickerOpen(false)}
+                />
+              )}
+            </Field>
+
+            {!hasKnownProduct && (
+              <Field label="Catégorie">
+                <View
+                  accessibilityRole="radiogroup"
+                  className="flex-row flex-wrap gap-2"
+                >
+                  {categories.map(
+                    ({ slug, name: categoryName }: Category): ReactElement => (
+                      <Choice
+                        key={slug}
+                        label={categoryName}
+                        isActive={category === slug}
+                        isDisabled={isSaving}
+                        onPress={(): void => setCategory(slug)}
+                      />
+                    ),
+                  )}
+                </View>
+              </Field>
+            )}
+          </ScrollView>
+
+          <View className="gap-3 border-t border-neutral-200 bg-surface px-6 py-3">
+            {error !== null && (
+              <View
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite"
+                className="rounded-md bg-danger-50 p-3"
+              >
+                <Text className="font-sans text-base text-danger-700">
+                  {error}
+                </Text>
+              </View>
+            )}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ busy: isSaving, disabled: isSaving }}
+              disabled={isSaving}
+              onPress={handleSave}
+              className="h-12 flex-row items-center justify-center gap-2 rounded-md bg-accent-600 active:bg-accent-800 disabled:opacity-50"
+            >
+              {isSaving && <ActivityIndicator color="#ffffff" />}
+              <Text className="font-sans-medium text-base text-surface">
+                {isSaving ? 'Enregistrement…' : 'Enregistrer'}
               </Text>
-            </View>
-          )}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ busy: isSaving, disabled: isSaving }}
-            disabled={isSaving}
-            onPress={handleSave}
-            className="h-12 flex-row items-center justify-center gap-2 rounded-md bg-accent-600 active:bg-accent-800 disabled:opacity-50"
-          >
-            {isSaving && <ActivityIndicator color="#ffffff" />}
-            <Text className="font-sans-medium text-base text-surface">
-              {isSaving ? 'Enregistrement…' : 'Enregistrer'}
-            </Text>
-          </Pressable>
+            </Pressable>
+          </View>
         </View>
       </KeyboardAvoidingView>
     </Modal>

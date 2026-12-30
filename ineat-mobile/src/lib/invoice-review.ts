@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { fetchApi, requestApi } from '@/lib/api';
+import { toStorageLabel } from '@/lib/storage-locations';
 
 const RELIABLE_CONFIDENCE = 0.75;
 const VALIDATION_TIMEOUT_MS = 30_000;
@@ -20,7 +21,7 @@ const InvoiceItemSchema = z.object({
   productForm: z.string().nullish(),
   productFormConfirmed: z.boolean().nullish(),
   category: z.string().nullish(),
-  storageLocation: z.string().nullish(),
+  storageLocation: z.string().transform(toStorageLabel).nullish(),
   expiryDate: z.string().nullish(),
   expiryDateSource: z.string().nullish(),
   product: z.object({ name: z.string() }).nullish(),
@@ -57,15 +58,6 @@ const CategorySchema = z.object({ slug: z.string(), name: z.string() });
 export type Category = z.infer<typeof CategorySchema>;
 
 const ValidationResultSchema = z.object({ inventoryItemCount: z.number() });
-
-export const STORAGE_LOCATIONS: readonly string[] = [
-  'Réfrigérateur',
-  'Congélateur',
-  'Placard',
-  'Cave',
-  'Fruits et légumes',
-  'Autre',
-];
 
 /**
  * Nom de la fiche produit, commune à tous les utilisateurs. Quand elle existe,
