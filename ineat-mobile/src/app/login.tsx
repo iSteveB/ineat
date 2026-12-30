@@ -14,7 +14,7 @@ import type { TextInputInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { z } from 'zod';
 
-import icon from '@/assets/images/icon.png';
+import logo from '@/assets/images/logo.png';
 import { authClient } from '@/lib/auth-client';
 
 const LoginCredentialsSchema = z.object({
@@ -82,10 +82,10 @@ export default function LoginScreen(): ReactElement {
       >
         <View className="items-center gap-4">
           <Image
-            source={icon}
+            source={logo}
             accessibilityIgnoresInvertColors
             accessibilityLabel="InEat"
-            className="size-20 rounded-xl"
+            className="h-[65px] w-[140px]"
           />
           <View className="items-center gap-1">
             <Text
