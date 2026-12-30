@@ -206,3 +206,20 @@ export class DriveImportResponseDto {
   @ApiProperty()
   message: string;
 }
+
+export class PendingInvoiceResponseDto {
+  @ApiProperty()
+  id: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  merchantName: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  purchaseDate: string | null;
+
+  @ApiProperty()
+  createdAt: string;
+
+  @ApiProperty({ minimum: 1 })
+  pendingItemCount: number;
+}

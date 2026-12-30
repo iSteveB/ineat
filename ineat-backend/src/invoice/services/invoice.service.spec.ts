@@ -619,6 +619,60 @@ describe('InvoiceService', () => {
     },
   );
 
+  it('liste les factures analysées qui ont encore des lignes à valider', async () => {
+    prisma.invoice.findMany.mockResolvedValueOnce([
+      { ...completedInvoice, _count: { InvoiceItem: 3 } },
+    ]);
+
+    await expect(service.listPendingInvoicesForUser('user-1')).resolves.toEqual(
+      [
+        {
+          id: 'invoice-1',
+          merchantName: 'Drive Démo',
+          purchaseDate: '2026-06-05T00:00:00.000Z',
+          createdAt: '2026-06-05T10:00:00.000Z',
+          pendingItemCount: 3,
+        },
+      ],
+    );
+    expect(prisma.invoice.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          userId: 'user-1',
+          status: InvoiceStatus.COMPLETED,
+          InvoiceItem: { some: { validated: false } },
+        },
+      }),
+    );
+  });
+
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])(
+    'ajoute un produit à la fiche incomplète seulement après un choix (%s)',
+    async (productFormConfirmed, expectedCalls) => {
+      prisma.invoice.findFirst.mockResolvedValue({
+        ...completedInvoice,
+        InvoiceItem: [
+          {
+            ...completedInvoice.InvoiceItem[0],
+            externalProductStatus: 'INCOMPLETE',
+            productFormConfirmed,
+          },
+        ],
+      });
+
+      await service
+        .validateInvoiceForUser('user-1', 'invoice-1', {
+          invoiceItemIds: ['item-1'],
+        })
+        .catch(() => undefined);
+
+      expect(tx.inventoryItem.create).toHaveBeenCalledTimes(expectedCalls);
+    },
+  );
+
   it("récupère uniquement une facture appartenant à l'utilisateur", async () => {
     await service.getInvoiceForUser('user-1', 'invoice-1');
 

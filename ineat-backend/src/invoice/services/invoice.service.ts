@@ -57,6 +57,7 @@ const INVOICE_VALIDATION_TRANSACTION_TIMEOUT_MS = 15_000;
 const INVOICE_DOCUMENT_BATCH_SIZE = 100;
 const UNVALIDATED_INVOICE_RETENTION_MS = 7 * 24 * 60 * 60_000;
 const FAILED_INVOICE_RETENTION_MS = 24 * 60 * 60_000;
+const PENDING_INVOICE_LIMIT = 20;
 const STALE_PROCESSING_MS = 15 * 60_000;
 
 @Injectable()
@@ -374,6 +375,34 @@ export class InvoiceService {
       .toLowerCase() === 'bullmq'
       ? 'bullmq'
       : 'sync';
+  }
+
+  /** Lists the analyzed invoices that still have products to add. */
+  async listPendingInvoicesForUser(userId: string) {
+    const invoices = await this.prisma.invoice.findMany({
+      where: {
+        userId,
+        status: InvoiceStatus.COMPLETED,
+        InvoiceItem: { some: { validated: false } },
+      },
+      select: {
+        id: true,
+        merchantName: true,
+        purchaseDate: true,
+        createdAt: true,
+        _count: { select: { InvoiceItem: { where: { validated: false } } } },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: PENDING_INVOICE_LIMIT,
+    });
+
+    return invoices.map((invoice) => ({
+      id: invoice.id,
+      merchantName: invoice.merchantName,
+      purchaseDate: invoice.purchaseDate?.toISOString() ?? null,
+      createdAt: invoice.createdAt.toISOString(),
+      pendingItemCount: invoice._count.InvoiceItem,
+    }));
   }
 
   async getInvoiceForUser(userId: string, invoiceId: string) {
@@ -787,9 +816,7 @@ export class InvoiceService {
             continue;
           }
 
-          if (
-            ['ERROR', 'INCOMPLETE'].includes(item.externalProductStatus ?? '')
-          ) {
+          if (item.externalProductStatus === 'ERROR') {
             throw new BadRequestException(
               `La recherche OpenFoodFacts doit être terminée pour "${item.detectedName}"`,
             );
@@ -797,7 +824,7 @@ export class InvoiceService {
 
           if (
             !item.productId &&
-            ['NOT_FOUND', 'SKIPPED'].includes(
+            ['NOT_FOUND', 'SKIPPED', 'INCOMPLETE'].includes(
               item.externalProductStatus ?? '',
             ) &&
             !item.productFormConfirmed

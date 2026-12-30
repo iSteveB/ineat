@@ -32,6 +32,7 @@ import {
   DriveImportResponseDto,
   InvoiceItemResponseDto,
   InvoiceResponseDto,
+  PendingInvoiceResponseDto,
 } from '../dto/invoice-response.dto';
 import { ImportDriveInvoiceDto } from '../dto/import-drive-invoice.dto';
 import { UpdateInvoiceItemDto } from '../dto/update-invoice-item.dto';
@@ -125,6 +126,17 @@ export class InvoiceController {
       data: invoice,
       message: 'Facture Drive acceptée pour analyse',
     };
+  }
+
+  // Declared before ':id', which would otherwise match this path.
+  @Get('pending')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Lister les factures qui ont des lignes à valider' })
+  @ApiResponse({ status: HttpStatus.OK, type: [PendingInvoiceResponseDto] })
+  async listPendingInvoices(
+    @Req() req: AuthenticatedRequest,
+  ): Promise<PendingInvoiceResponseDto[]> {
+    return this.invoiceService.listPendingInvoicesForUser(req.user.id);
   }
 
   @Get(':id')
