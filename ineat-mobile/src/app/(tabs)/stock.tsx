@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Choice } from '@/components/choice';
 import { StockItemRow } from '@/components/stock-item-row';
 import { getErrorMessage } from '@/lib/api';
+import { countProducts } from '@/lib/format';
 import {
   getStorages,
   listStock,
@@ -23,9 +24,6 @@ import {
 } from '@/lib/stock';
 import type { StockItem } from '@/lib/stock';
 import { STORAGE_LOCATIONS } from '@/lib/storage-locations';
-
-const countProducts = (count: number): string =>
-  `${count} ${count < 2 ? 'produit' : 'produits'}`;
 
 export default function StockScreen(): ReactElement {
   const router = useRouter();
@@ -80,19 +78,7 @@ export default function StockScreen(): ReactElement {
   };
 
   return (
-    <View className="flex-1 bg-canvas" style={{ paddingTop: insets.top }}>
-      <View className="h-12 flex-row items-center px-3">
-        <Pressable
-          accessibilityRole="button"
-          onPress={(): void => router.back()}
-          className="h-12 justify-center px-3"
-        >
-          <Text className="font-sans-medium text-base text-accent-700">
-            Retour
-          </Text>
-        </Pressable>
-      </View>
-
+    <View className="flex-1 bg-canvas" style={{ paddingTop: insets.top + 24 }}>
       <View className="gap-1 px-6 pb-3">
         <Text
           accessibilityRole="header"
@@ -193,7 +179,7 @@ export default function StockScreen(): ReactElement {
             flexGrow: 1,
             gap: 12,
             paddingHorizontal: 16,
-            paddingBottom: insets.bottom + 24,
+            paddingBottom: 24,
           }}
           renderItem={({ item }: { item: StockItem }): ReactElement => (
             <StockItemRow

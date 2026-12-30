@@ -16,6 +16,12 @@ const fullDateFormat = new Intl.DateTimeFormat('fr-FR', {
   timeZone: 'UTC',
 });
 
+const weekdayFormat = new Intl.DateTimeFormat('fr-FR', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+});
+
 export const formatCurrency = (value: number): string =>
   currencyFormat.format(value);
 
@@ -52,3 +58,12 @@ export const parsePrice = (value: string): number | null => {
   const normalized: string = value.replace(/[\s€]/g, '').replace(',', '.');
   return /^\d+(\.\d{1,2})?$/.test(normalized) ? Number(normalized) : null;
 };
+
+/** Le jour en toutes lettres, comme « Mercredi 30 décembre ». */
+export const formatWeekday = (date: Date): string => {
+  const label: string = weekdayFormat.format(date);
+  return label.charAt(0).toUpperCase() + label.slice(1);
+};
+
+export const countProducts = (count: number): string =>
+  `${count} ${count < 2 ? 'produit' : 'produits'}`;

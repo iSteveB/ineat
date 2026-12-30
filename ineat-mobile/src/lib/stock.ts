@@ -117,6 +117,15 @@ export const consumeProduct = async (
   return remainingQuantity;
 };
 
+/** Jours calendaires restants, négatif quand la date est passée. */
+export const getDaysLeft = (expiryDate: string, now: Date): number => {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  // L'arrondi absorbe l'heure perdue ou gagnée aux changements d'heure.
+  return Math.round(
+    (toLocalDate(expiryDate).getTime() - today.getTime()) / DAY_MS,
+  );
+};
+
 /** Péremption en jours calendaires ; `null` quand il n'y a rien à dire. */
 export const getExpiry = (
   expiryDate: string | null | undefined,
@@ -129,11 +138,7 @@ export const getExpiry = (
       : null;
   }
 
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  // L'arrondi absorbe l'heure perdue ou gagnée aux changements d'heure.
-  const days: number = Math.round(
-    (toLocalDate(expiryDate).getTime() - today.getTime()) / DAY_MS,
-  );
+  const days: number = getDaysLeft(expiryDate, now);
   if (days < 0) return { level: 'EXPIRED', label: 'Expiré' };
 
   const level: ExpiryLevel =

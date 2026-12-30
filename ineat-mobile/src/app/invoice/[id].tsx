@@ -13,7 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { InvoiceItemEditor } from '@/components/invoice-item-editor';
 import { InvoiceItemRow } from '@/components/invoice-item-row';
 import { getErrorMessage } from '@/lib/api';
-import { formatDate } from '@/lib/format';
+import { countProducts, formatDate } from '@/lib/format';
 import {
   addItemsToStock,
   canBeAdded,
@@ -38,9 +38,6 @@ interface ItemSection {
 }
 
 const SAVE_DELAY_MS = 600;
-
-const countProducts = (count: number): string =>
-  `${count} ${count === 1 ? 'produit' : 'produits'}`;
 
 export default function InvoiceReviewScreen(): ReactElement {
   const router = useRouter();
@@ -73,7 +70,9 @@ export default function InvoiceReviewScreen(): ReactElement {
       const toReview: InvoiceItem[] = items.filter(needsReview);
       const withoutCategory: InvoiceItem[] = items.filter(needsCategory);
       setInvoice({ ...latest, items });
-      setReviewIds(new Set(toReview.map((item: InvoiceItem): string => item.id)));
+      setReviewIds(
+        new Set(toReview.map((item: InvoiceItem): string => item.id)),
+      );
       setCategoryIds(
         new Set(withoutCategory.map((item: InvoiceItem): string => item.id)),
       );
@@ -151,9 +150,8 @@ export default function InvoiceReviewScreen(): ReactElement {
         ? null
         : {
             ...current,
-            items: current.items.map(
-              (item: InvoiceItem): InvoiceItem =>
-                item.id === updated.id ? updated : item,
+            items: current.items.map((item: InvoiceItem): InvoiceItem =>
+              item.id === updated.id ? updated : item,
             ),
           },
     );
@@ -324,7 +322,7 @@ export default function InvoiceReviewScreen(): ReactElement {
           <View className="gap-3">
             <Pressable
               accessibilityRole="button"
-              onPress={(): void => router.replace('/stock')}
+              onPress={(): void => router.dismissTo('/stock')}
               className="h-12 items-center justify-center rounded-md bg-accent-600 active:bg-accent-800"
             >
               <Text className="font-sans-medium text-base text-surface">
