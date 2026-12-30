@@ -21,7 +21,11 @@ import {
   saveKnownInvoices,
 } from '@/lib/carrefour';
 import type { CarrefourMessage, CarrefourPage } from '@/lib/carrefour';
-import { importInvoicePdf, InvoiceImportError } from '@/lib/invoices';
+import {
+  importInvoicePdf,
+  InvoiceImportError,
+  waitForInvoice,
+} from '@/lib/invoices';
 import type { ImportedInvoice } from '@/lib/invoices';
 
 type Phase =
@@ -53,6 +57,11 @@ const TITLES: Record<Phase, string> = {
   attention: 'Vérifiez la page Carrefour',
 };
 
+const describeStage = (stage: string): string => {
+  if (stage === 'ENRICHING') return 'Recherche des informations produits…';
+  return 'Lecture de la facture…';
+};
+
 const describeImports = (invoices: ImportedInvoice[]): string => {
   if (invoices.length === 0) return 'Aucune nouvelle facture pour le moment.';
   const label: string =
@@ -64,7 +73,7 @@ const describeImports = (invoices: ImportedInvoice[]): string => {
       total + invoice.items.length,
     0,
   );
-  if (itemCount === 0) return `${label}. L’analyse est en cours.`;
+  if (itemCount === 0) return `${label}, aucun produit détecté.`;
   return `${label}, ${itemCount} ${itemCount === 1 ? 'produit détecté' : 'produits détectés'}.`;
 };
 
@@ -81,6 +90,7 @@ export default function CarrefourScreen(): ReactElement {
   const [phase, setPhase] = useState<Phase>('loading');
   const [visit, setVisit] = useState<number>(0);
   const [progress, setProgress] = useState<string>('');
+  const [step, setStep] = useState<string>('');
   const [summary, setSummary] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
 
@@ -146,6 +156,7 @@ export default function CarrefourScreen(): ReactElement {
 
       for (const [index, key] of pending.entries()) {
         setProgress(`Facture ${index + 1} sur ${pending.length}`);
+        setStep('Envoi de la facture');
         const base64: string | null = await downloadInvoice(key);
         if (!isMountedRef.current) return;
         if (base64 === null) {
@@ -153,10 +164,20 @@ export default function CarrefourScreen(): ReactElement {
             'Carrefour n’a pas fourni la facture. Réessayez dans un instant.',
           );
         }
-        imported.push(await importInvoicePdf(decodeBase64(base64)));
+        const sent: ImportedInvoice = await importInvoicePdf(
+          decodeBase64(base64),
+          `carrefour:${key}`,
+        );
+        const analyzed: ImportedInvoice = await waitForInvoice(
+          sent,
+          (): boolean => isMountedRef.current,
+          (stage: string): void => setStep(describeStage(stage)),
+        );
+        // Écran quitté : au retour, le backend redonnera cette même facture.
+        if (!isMountedRef.current) return;
+        imported.push(analyzed);
         known = [...known, key];
         await saveKnownInvoices(userId, known);
-        if (!isMountedRef.current) return;
       }
       setError(null);
     } catch (importError) {
@@ -304,7 +325,13 @@ export default function CarrefourScreen(): ReactElement {
               )}
               {phase === 'importing' && (
                 <Text className="text-center font-sans text-base text-neutral-600">
-                  {`${progress}\nL’analyse peut prendre une minute.`.trim()}
+                  {`${progress}\n${step}`.trim()}
+                </Text>
+              )}
+              {phase === 'importing' && (
+                <Text className="text-center font-sans text-base text-neutral-600">
+                  Cela peut prendre quelques minutes. L’analyse continue même si
+                  vous quittez cet écran.
                 </Text>
               )}
               {phase === 'done' && summary !== '' && (
