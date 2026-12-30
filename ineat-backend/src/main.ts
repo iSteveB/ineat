@@ -32,7 +32,7 @@ async function bootstrap() {
 
   // Options HTTPS uniquement en développement
   let httpsOptions = undefined;
-  if (!isProduction) {
+  if (!isProduction && process.env.DEV_HTTPS !== 'false') {
     try {
       httpsOptions = {
         key: fs.readFileSync(

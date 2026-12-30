@@ -1,5 +1,6 @@
 import 'dotenv/config';
-import { betterAuth } from 'better-auth';
+import { expo } from '@better-auth/expo';
+import { betterAuth, type BetterAuthPlugin } from 'better-auth';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -11,7 +12,7 @@ import {
   normalizeAuthEmail,
 } from './auth-email';
 import { withEmailVerificationCallback } from './email-verification-url';
-import { getAllowedOrigins } from '../config/origins';
+import { getAllowedOrigins, MOBILE_APP_ORIGIN } from '../config/origins';
 import {
   createRecipientReference,
   sendEmailVerificationEmail,
@@ -38,6 +39,8 @@ const emailEnabled =
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
+const mobileAppPlugin: BetterAuthPlugin = expo();
+
 export const auth = betterAuth({
   appName: 'InEat',
   baseURL: process.env.BETTER_AUTH_URL,
@@ -46,7 +49,8 @@ export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: 'postgresql',
   }),
-  trustedOrigins: configuredTrustedOrigins,
+  trustedOrigins: [...configuredTrustedOrigins, MOBILE_APP_ORIGIN],
+  plugins: [mobileAppPlugin],
   user: {
     modelName: 'User',
     fields: {
