@@ -15,6 +15,8 @@ import {
   ApiQuery,
   ApiParam,
 } from '@nestjs/swagger';
+import { BarcodeLookupDto } from '../dto/barcode-lookup.dto';
+import { BarcodeLookupService } from '../services/barcode-lookup.service';
 import { ProductsService } from '../services/products.service';
 import { SessionAuthGuard } from '../../auth/guards/session-auth.guard';
 import { SearchProductsDto, ProductSearchResultDto } from '../../DTOs';
@@ -24,7 +26,10 @@ import { SearchProductsDto, ProductSearchResultDto } from '../../DTOs';
 @UseGuards(SessionAuthGuard)
 @Controller('products')
 export class ProductsController {
-  constructor(private readonly productsService: ProductsService) {}
+  constructor(
+    private readonly productsService: ProductsService,
+    private readonly barcodeLookup: BarcodeLookupService,
+  ) {}
 
   /**
    * Recherche de produits dans la base de données
@@ -102,6 +107,27 @@ export class ProductsController {
   })
   async getCategories() {
     return await this.productsService.getCategories();
+  }
+
+  /**
+   * Retrouve un produit scanné et pré-remplit sa fiche
+   */
+  @Get('barcode/:barcode')
+  @ApiOperation({
+    summary: 'Retrouver un produit par son code-barres',
+    description:
+      'Cherche dans les produits InEat, puis dans Open Food Facts. `product` est nul quand le code est inconnu.',
+  })
+  @ApiParam({ name: 'barcode', example: '3017624010701' })
+  @ApiResponse({ status: HttpStatus.OK, type: BarcodeLookupDto })
+  @ApiResponse({
+    status: HttpStatus.SERVICE_UNAVAILABLE,
+    description: 'La recherche n’a pas abouti',
+  })
+  async lookupBarcode(
+    @Param('barcode') barcode: string,
+  ): Promise<BarcodeLookupDto> {
+    return await this.barcodeLookup.lookup(barcode);
   }
 
   /**

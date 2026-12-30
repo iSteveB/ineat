@@ -5,6 +5,7 @@ import Clock from 'lucide-react-native/icons/clock';
 import HeartPulse from 'lucide-react-native/icons/heart-pulse';
 import Package from 'lucide-react-native/icons/package';
 import PackagePlus from 'lucide-react-native/icons/package-plus';
+import ScanLine from 'lucide-react-native/icons/scan-line';
 import ShieldCheck from 'lucide-react-native/icons/shield-check';
 import TriangleAlert from 'lucide-react-native/icons/triangle-alert';
 import Wallet from 'lucide-react-native/icons/wallet';
@@ -399,10 +400,10 @@ export default function HomeScreen(): ReactElement {
           </Text>
         </View>
         <Button
-          label="Ajouter"
-          icon={PackagePlus}
+          label="Scanner"
+          icon={ScanLine}
           variant="secondary"
-          onPress={addProducts}
+          onPress={(): void => router.push('/scanner')}
         />
       </View>
 

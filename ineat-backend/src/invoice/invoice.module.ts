@@ -27,6 +27,6 @@ import { OpenFoodFactsModule } from '../openfoodfacts/openfoodfacts.module';
     MockInvoiceAnalysisProvider,
     OpenAIInvoiceAnalysisProvider,
   ],
-  exports: [InvoiceService],
+  exports: [InvoiceService, OpenFoodFactsInvoiceEnrichmentService],
 })
 export class InvoiceModule {}

@@ -5,6 +5,7 @@ export const COLORS = {
   neutral600: '#4e5953',
   neutral700: '#38423c',
   neutral900: '#14231a',
+  brand300: '#f4bb5f',
   brand800: '#6b4a00',
   accent600: '#1e7a4c',
   accent700: '#17633d',

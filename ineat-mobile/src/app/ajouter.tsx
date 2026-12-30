@@ -73,6 +73,7 @@ export default function AddProductScreen(): ReactElement {
           icon={ScanLine}
           title="Scanner un code-barres"
           description="Le nom, le Nutri-Score et une date estimée seront remplis automatiquement."
+          onPress={(): void => router.push('/scanner')}
         />
         <AddMethodCard
           icon={PencilLine}
