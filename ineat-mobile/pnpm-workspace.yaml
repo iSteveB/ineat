@@ -1,0 +1,9 @@
+# Sur un Mac, pnpm et Node peuvent tourner sous deux architectures différentes
+# (Apple Silicon et Rosetta). On installe donc les modules natifs des deux.
+supportedArchitectures:
+  os:
+    - current
+  cpu:
+    - current
+    - x64
+    - arm64
