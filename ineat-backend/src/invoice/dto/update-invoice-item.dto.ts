@@ -56,10 +56,10 @@ export class UpdateInvoiceItemDto {
   @IsUUID('4', { message: "L'ID du produit doit être un UUID valide" })
   productId?: string | null;
 
-  @ApiPropertyOptional({ format: 'date-time' })
+  @ApiPropertyOptional({ format: 'date-time', nullable: true })
   @IsOptional()
   @IsISO8601({}, { message: 'La date de péremption doit être valide' })
-  expiryDate?: string;
+  expiryDate?: string | null;
 
   @ApiPropertyOptional()
   @IsOptional()

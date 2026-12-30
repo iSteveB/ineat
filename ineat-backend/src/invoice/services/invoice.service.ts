@@ -596,7 +596,8 @@ export class InvoiceService {
     }
 
     if (updateDto.expiryDate !== undefined) {
-      updateData.expiryDate = new Date(updateDto.expiryDate);
+      updateData.expiryDate =
+        updateDto.expiryDate === null ? null : new Date(updateDto.expiryDate);
       updateData.expiryDateSource = 'MANUAL';
     }
 

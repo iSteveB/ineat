@@ -792,6 +792,20 @@ describe('InvoiceService', () => {
     });
   });
 
+  it('retire la date de péremption d’une ligne', async () => {
+    prisma.invoice.findFirst.mockResolvedValue(completedInvoice);
+
+    await service.updateInvoiceItemForUser('user-1', 'invoice-1', 'item-1', {
+      expiryDate: null,
+    });
+
+    expect(prisma.invoiceItem.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ expiryDate: null }),
+      }),
+    );
+  });
+
   it('relance une recherche OpenFoodFacts en erreur pour une ligne', async () => {
     const failedItem = {
       ...completedInvoice.InvoiceItem[0],
