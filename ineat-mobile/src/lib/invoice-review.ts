@@ -21,6 +21,9 @@ const InvoiceItemSchema = z.object({
   productFormConfirmed: z.boolean().nullish(),
   category: z.string().nullish(),
   storageLocation: z.string().nullish(),
+  expiryDate: z.string().nullish(),
+  expiryDateSource: z.string().nullish(),
+  product: z.object({ name: z.string() }).nullish(),
   externalProductStatus: z.string().nullish(),
   externalProductData: z
     .object({
@@ -55,7 +58,27 @@ export type Category = z.infer<typeof CategorySchema>;
 
 const ValidationResultSchema = z.object({ inventoryItemCount: z.number() });
 
+export const STORAGE_LOCATIONS: readonly string[] = [
+  'Réfrigérateur',
+  'Congélateur',
+  'Placard',
+  'Cave',
+  'Fruits et légumes',
+  'Autre',
+];
+
+/**
+ * Nom de la fiche produit, commune à tous les utilisateurs. Quand elle existe,
+ * c'est lui qui apparaît dans le stock, pas celui de la facture.
+ */
+export const getCatalogName = (item: InvoiceItem): string | null =>
+  item.externalProductData?.name?.trim() || item.product?.name || null;
+
 export interface InvoiceItemChanges {
+  detectedName?: string;
+  storageLocation?: string;
+  /** Date au format AAAA-MM-JJ, ou `null` pour la retirer. */
+  expiryDate?: string | null;
   quantity?: number;
   unitPrice?: number;
   totalPrice?: number;

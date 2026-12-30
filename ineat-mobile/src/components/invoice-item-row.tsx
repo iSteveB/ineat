@@ -1,7 +1,8 @@
 import type { ReactElement } from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 
-import { formatCurrency } from '@/lib/format';
+import { Choice } from '@/components/choice';
+import { formatCurrency, formatFullDate } from '@/lib/format';
 import {
   canBeAdded,
   hasSearchFailed,
@@ -21,17 +22,11 @@ interface InvoiceItemRowProps {
   isSearching: boolean;
   isDisabled: boolean;
   onToggle: () => void;
+  onEdit: () => void;
   onQuantityChange: (quantity: number) => void;
   onProductFormChange: (productForm: ProductForm) => void;
   onCategoryChange: (category: string) => void;
   onRetrySearch: () => void;
-}
-
-interface ChoiceProps {
-  label: string;
-  isActive: boolean;
-  isDisabled: boolean;
-  onPress: () => void;
 }
 
 interface QuantityButtonProps {
@@ -46,35 +41,6 @@ const PRODUCT_FORM_OPTIONS: { value: ProductForm; label: string }[] = [
   { value: 'BULK', label: 'En vrac' },
   { value: 'PACKAGED', label: 'Emballé' },
 ];
-
-function Choice({
-  label,
-  isActive,
-  isDisabled,
-  onPress,
-}: ChoiceProps): ReactElement {
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ checked: isActive, disabled: isDisabled }}
-      disabled={isDisabled}
-      onPress={onPress}
-      className={`h-11 justify-center rounded-md border px-4 ${
-        isActive
-          ? 'border-accent-600 bg-accent-50'
-          : 'border-neutral-300 bg-surface active:bg-neutral-100'
-      }`}
-    >
-      <Text
-        className={`font-sans-medium text-sm ${
-          isActive ? 'text-accent-700' : 'text-neutral-900'
-        }`}
-      >
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
 
 function QuantityButton({
   symbol,
@@ -106,6 +72,7 @@ export function InvoiceItemRow({
   isSearching,
   isDisabled,
   onToggle,
+  onEdit,
   onQuantityChange,
   onProductFormChange,
   onCategoryChange,
@@ -117,6 +84,7 @@ export function InvoiceItemRow({
   const details: string = [
     item.externalProductData?.brand,
     item.storageLocation,
+    item.expiryDate ? `expire le ${formatFullDate(item.expiryDate)}` : null,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -167,7 +135,7 @@ export function InvoiceItemRow({
           </Text>
           {details !== '' && (
             <Text
-              numberOfLines={1}
+              numberOfLines={2}
               className="font-sans text-sm text-neutral-600"
             >
               {details}
@@ -195,6 +163,17 @@ export function InvoiceItemRow({
           isDisabled={isDisabled}
           onPress={(): void => onQuantityChange(item.quantity + 1)}
         />
+        <Pressable
+          accessibilityLabel={`Modifier ${item.detectedName}`}
+          accessibilityRole="button"
+          disabled={isDisabled}
+          onPress={onEdit}
+          className="h-11 justify-center px-3"
+        >
+          <Text className="font-sans-medium text-sm text-accent-700">
+            Modifier
+          </Text>
+        </Pressable>
         <Text className="flex-1 text-right font-sans-bold text-base text-neutral-900">
           {typeof item.totalPrice === 'number'
             ? formatCurrency(item.totalPrice)

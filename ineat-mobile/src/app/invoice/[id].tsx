@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { InvoiceItemEditor } from '@/components/invoice-item-editor';
 import { InvoiceItemRow } from '@/components/invoice-item-row';
 import { getErrorMessage } from '@/lib/api';
 import { formatDate } from '@/lib/format';
@@ -56,6 +57,7 @@ export default function InvoiceReviewScreen(): ReactElement {
   const [reviewIds, setReviewIds] = useState<Set<string>>(new Set());
   const [categoryIds, setCategoryIds] = useState<Set<string>>(new Set());
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [editedId, setEditedId] = useState<string | null>(null);
   const [searchingId, setSearchingId] = useState<string | null>(null);
   const [isAdding, setIsAdding] = useState<boolean>(false);
   const [addedCount, setAddedCount] = useState<number>(0);
@@ -70,8 +72,6 @@ export default function InvoiceReviewScreen(): ReactElement {
       );
       const toReview: InvoiceItem[] = items.filter(needsReview);
       const withoutCategory: InvoiceItem[] = items.filter(needsCategory);
-      if (withoutCategory.length > 0) setCategories(await listCategories());
-
       setInvoice({ ...latest, items });
       setReviewIds(new Set(toReview.map((item: InvoiceItem): string => item.id)));
       setCategoryIds(
@@ -101,6 +101,12 @@ export default function InvoiceReviewScreen(): ReactElement {
   useEffect((): void => {
     void loadInvoice();
   }, [loadInvoice]);
+
+  useEffect((): void => {
+    listCategories().then(setCategories, (categoryError: unknown): void =>
+      setError(getErrorMessage(categoryError)),
+    );
+  }, []);
 
   // Les envois se suivent, pour que la dernière modification l'emporte.
   const flushChanges = useCallback((): Promise<void> => {
@@ -182,6 +188,24 @@ export default function InvoiceReviewScreen(): ReactElement {
     saveTimerRef.current = setTimeout(saveInBackground, SAVE_DELAY_MS);
   };
 
+  /** Enregistre la fiche ; en cas d'échec, elle reste ouverte avec l'erreur. */
+  const saveEdits = async (
+    item: InvoiceItem,
+    changes: InvoiceItemChanges,
+  ): Promise<void> => {
+    await flushChanges();
+    await updateInvoiceItem(id, item.id, changes);
+    const updated: InvoiceItem = {
+      ...item,
+      ...changes,
+      expiryDateSource:
+        changes.expiryDate === undefined ? item.expiryDateSource : 'MANUAL',
+    };
+    replaceItem(updated);
+    if (!canBeAdded(item) && canBeAdded(updated)) setSelected(item.id, true);
+    setEditedId(null);
+  };
+
   const retrySearch = async (item: InvoiceItem): Promise<void> => {
     setSearchingId(item.id);
     setError(null);
@@ -226,6 +250,9 @@ export default function InvoiceReviewScreen(): ReactElement {
       ),
     },
   ].filter(({ data }: ItemSection): boolean => data.length > 0);
+  const editedItem: InvoiceItem | undefined = items.find(
+    ({ id: itemId }: InvoiceItem): boolean => itemId === editedId,
+  );
   const isDone: boolean = invoice !== null && items.length === 0;
   const subtitle: string = [
     invoice?.purchaseDate ? formatDate(invoice.purchaseDate) : '',
@@ -354,6 +381,7 @@ export default function InvoiceReviewScreen(): ReactElement {
                   onToggle={(): void =>
                     setSelected(item.id, !selectedIds.has(item.id))
                   }
+                  onEdit={(): void => setEditedId(item.id)}
                   onQuantityChange={(quantity: number): void =>
                     changeItem(item, changeQuantity(item, quantity))
                   }
@@ -390,6 +418,17 @@ export default function InvoiceReviewScreen(): ReactElement {
             </Pressable>
           </View>
         </>
+      )}
+
+      {editedItem !== undefined && (
+        <InvoiceItemEditor
+          item={editedItem}
+          categories={categories}
+          onClose={(): void => setEditedId(null)}
+          onSave={(changes: InvoiceItemChanges): Promise<void> =>
+            saveEdits(editedItem, changes)
+          }
+        />
       )}
     </View>
   );
