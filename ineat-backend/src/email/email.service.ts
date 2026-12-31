@@ -17,6 +17,8 @@ import {
   sendSubscriptionChangedEmail,
   sendQuotaEmail,
   sendAccountDeletedEmail,
+  sendEmailChangeCodeEmail,
+  sendEmailChangedEmail,
   sendSupportRequestEmail,
 } from './email-sender';
 import { EmailTransport } from './email.types';
@@ -184,6 +186,26 @@ export class EmailService {
   }) {
     return this.sendObserved('account_deleted', (transport) =>
       sendAccountDeletedEmail(input, transport),
+    );
+  }
+
+  async sendEmailChangeCode(input: {
+    to: string;
+    firstName?: string | null;
+    code: string;
+  }) {
+    return this.sendObserved('email_change_code', (transport) =>
+      sendEmailChangeCodeEmail(input, transport),
+    );
+  }
+
+  async sendEmailChanged(input: {
+    to: string;
+    userId: string;
+    firstName?: string | null;
+  }) {
+    return this.sendObserved('email_changed', (transport) =>
+      sendEmailChangedEmail(input, transport),
     );
   }
 

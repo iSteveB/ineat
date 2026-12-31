@@ -68,6 +68,11 @@ export type AccountDeletedEmailInput = {
   firstName?: string | null;
 };
 
+export type EmailChangeCodeInput = {
+  firstName?: string | null;
+  code: string;
+};
+
 export type SupportRequestEmailInput = {
   categoryLabel: string;
   message: string;
@@ -227,6 +232,59 @@ export function createAccountDeletedEmail(input: AccountDeletedEmailInput) {
       actionUrl: 'https://ineat.store',
       footer:
         'Les documents conservés ne sont pas utilisés à des fins commerciales.',
+    }),
+  };
+}
+
+export function createEmailChangeCodeEmail(input: EmailChangeCodeInput) {
+  const greeting = billingGreeting(input.firstName);
+  const body =
+    'Saisissez ce code dans InEat pour confirmer votre nouvelle adresse e-mail :';
+  const footer =
+    "Ce code expire dans 15 minutes. Si vous n'avez rien demandé, ignorez cet e-mail : sans ce code, rien ne change.";
+
+  return {
+    subject: 'Votre code pour confirmer votre adresse InEat',
+    text: `${greeting}\n\n${body} ${input.code}\n\n${footer}`,
+    html: `<!doctype html>
+<html lang="fr">
+  <body style="margin:0;background:#f6f7f4;color:#1f2933;font-family:Arial,sans-serif">
+    <div style="display:none;max-height:0;overflow:hidden">Confirmez votre nouvelle adresse e-mail.</div>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f6f7f4;padding:32px 16px">
+      <tr><td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#ffffff;border-radius:16px;padding:32px">
+          <tr><td>
+            <p style="margin:0 0 20px;font-size:16px">${escapeHtml(greeting)}</p>
+            <h1 style="margin:0 0 16px;font-size:26px;line-height:1.25">Confirmez votre nouvelle adresse</h1>
+            <p style="margin:0 0 24px;font-size:16px;line-height:1.6">${body}</p>
+            <p style="margin:0 0 24px;font-size:32px;font-weight:700;letter-spacing:8px;color:#2f6b3c">${escapeHtml(input.code)}</p>
+            <p style="margin:0;font-size:14px;line-height:1.6;color:#52606d">${footer}</p>
+          </td></tr>
+        </table>
+      </td></tr>
+    </table>
+  </body>
+</html>`,
+  };
+}
+
+export function createEmailChangedEmail(input: AccountDeletedEmailInput) {
+  const greeting = billingGreeting(input.firstName);
+  const body =
+    "L'adresse e-mail de votre compte InEat vient d'être modifiée. Vos prochains messages arriveront à la nouvelle adresse, et c'est elle qui sert désormais à vous connecter.";
+  const footer =
+    "Si vous n'êtes pas à l'origine de ce changement, répondez vite à cet e-mail pour prévenir le support InEat.";
+  return {
+    subject: 'Votre adresse e-mail InEat a été modifiée',
+    text: `${greeting}\n\n${body}\n\n${footer}`,
+    html: createTrialEmailLayout({
+      greeting,
+      preview: 'Votre adresse e-mail InEat a été modifiée.',
+      title: 'Adresse e-mail modifiée',
+      body,
+      actionLabel: 'Ouvrir InEat',
+      actionUrl: 'https://ineat.store',
+      footer,
     }),
   };
 }

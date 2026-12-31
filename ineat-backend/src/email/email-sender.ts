@@ -21,6 +21,9 @@ import {
   type QuotaEmailInput,
   createAccountDeletedEmail,
   type AccountDeletedEmailInput,
+  createEmailChangeCodeEmail,
+  createEmailChangedEmail,
+  type EmailChangeCodeInput,
   createSupportRequestEmail,
   type SupportRequestEmailInput,
 } from './email.templates';
@@ -366,5 +369,35 @@ export const sendAccountDeletedEmail = (
     type: 'account_deleted',
     recipientReference: createRecipientReference(input.to),
     idempotencyKey: `account-deleted/${input.userId}`,
+  });
+};
+
+export const sendEmailChangeCodeEmail = (
+  input: EmailChangeCodeInput & { to: string },
+  transport: EmailTransport = getDefaultEmailTransport(),
+): Promise<EmailSendResult> => {
+  const template = createEmailChangeCodeEmail(input);
+  return transport.send({
+    to: input.to,
+    subject: template.subject,
+    html: template.html,
+    text: template.text,
+    type: 'email_change_code',
+    recipientReference: createRecipientReference(input.to),
+  });
+};
+
+export const sendEmailChangedEmail = (
+  input: AccountDeletedEmailInput & { to: string; userId: string },
+  transport: EmailTransport = getDefaultEmailTransport(),
+): Promise<EmailSendResult> => {
+  const template = createEmailChangedEmail(input);
+  return transport.send({
+    to: input.to,
+    subject: template.subject,
+    html: template.html,
+    text: template.text,
+    type: 'email_changed',
+    recipientReference: createRecipientReference(input.to),
   });
 };

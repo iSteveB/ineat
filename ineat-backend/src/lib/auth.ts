@@ -12,6 +12,7 @@ import {
   normalizeAuthEmail,
 } from './auth-email';
 import { withEmailVerificationCallback } from './email-verification-url';
+import { isEmailEnabled } from '../config/email-enabled';
 import { getAllowedOrigins, MOBILE_APP_ORIGIN } from '../config/origins';
 import {
   createRecipientReference,
@@ -31,10 +32,7 @@ const configuredTrustedOrigins = getAllowedOrigins(
   process.env.FRONTEND_URL,
   process.env.CORS_ORIGIN,
 );
-const emailEnabled =
-  process.env.NODE_ENV === 'production'
-    ? process.env.EMAIL_ENABLED !== 'false'
-    : process.env.EMAIL_ENABLED === 'true';
+const emailEnabled = isEmailEnabled();
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;

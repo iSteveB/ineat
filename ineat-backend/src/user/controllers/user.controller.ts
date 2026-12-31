@@ -3,6 +3,7 @@ import {
   Delete,
   Get,
   Patch,
+  Post,
   Body,
   UseGuards,
   Request,
@@ -21,6 +22,14 @@ import { SessionAuthGuard } from '../../auth/guards/session-auth.guard';
 import { PrimaryGoal } from '../../../prisma/generated/prisma/client';
 import { UpdateDietaryRestrictionsDto } from '../dto/update-dietary-restrictions.dto';
 import { UpdatePasswordDto } from '../dto/update-password.dto';
+import {
+  ConfirmEmailChangeDto,
+  RequestEmailChangeDto,
+} from '../dto/email-change.dto';
+import {
+  EmailChangeResponse,
+  EmailChangeService,
+} from '../services/email-change.service';
 import { DeleteAccountDto } from '../dto/delete-account.dto';
 
 interface RequestWithUser extends Request {
@@ -46,7 +55,10 @@ interface UpdatePersonalInfoDto {
 @UseGuards(SessionAuthGuard)
 @Controller('user')
 export class UserController {
-  constructor(private readonly userService: UserService) {}
+  constructor(
+    private readonly userService: UserService,
+    private readonly emailChangeService: EmailChangeService,
+  ) {}
 
   /**
    * Récupère les informations de l'utilisateur connecté
@@ -108,12 +120,6 @@ export class UserController {
           description: "Nom de l'utilisateur",
           example: 'Dupont',
         },
-        email: {
-          type: 'string',
-          format: 'email',
-          description: "Adresse email de l'utilisateur",
-          example: 'jean.dupont@example.com',
-        },
         defaultServings: {
           type: 'integer',
           minimum: 1,
@@ -141,7 +147,7 @@ export class UserController {
   })
   @ApiResponse({
     status: 400,
-    description: 'Données invalides ou email déjà utilisé',
+    description: 'Données invalides',
   })
   @ApiResponse({
     status: 401,
@@ -263,6 +269,37 @@ export class UserController {
     @Body() updateData: UpdateDietaryRestrictionsDto,
   ) {
     return this.userService.updateDietaryRestrictions(req.user.id, updateData);
+  }
+
+  @Post('email-change')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Demander un changement d'adresse e-mail",
+    description:
+      "Envoie un code à la nouvelle adresse. L'ancienne reste active jusqu'à la confirmation.",
+  })
+  @ApiResponse({ status: 200, description: 'Code envoyé' })
+  @ApiResponse({ status: 400, description: 'Adresse invalide ou déjà utilisée' })
+  @ApiResponse({ status: 429, description: 'Trop de codes demandés' })
+  async requestEmailChange(
+    @Request() req: RequestWithUser,
+    @Body() dto: RequestEmailChangeDto,
+  ): Promise<EmailChangeResponse> {
+    return this.emailChangeService.request(req.user.id, dto.email);
+  }
+
+  @Post('email-change/confirm')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Confirmer le changement d'adresse e-mail avec le code reçu",
+  })
+  @ApiResponse({ status: 200, description: 'Adresse modifiée' })
+  @ApiResponse({ status: 400, description: 'Code incorrect ou expiré' })
+  async confirmEmailChange(
+    @Request() req: RequestWithUser,
+    @Body() dto: ConfirmEmailChangeDto,
+  ): Promise<EmailChangeResponse> {
+    return this.emailChangeService.confirm(req.user.id, dto.code);
   }
 
   @Patch('password')

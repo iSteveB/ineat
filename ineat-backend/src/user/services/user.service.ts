@@ -14,6 +14,7 @@ import { toSafeUserResponseWithUsage } from '../../auth/auth-user-response';
 import { AccessPolicyService } from '../../auth/services/access-policy.service';
 import { UsageQuotaService } from '../../auth/services/usage-quota.service';
 import { hashPassword, verifyPassword } from '../../lib/password';
+import { normalizeAuthEmail } from '../../lib/auth-email';
 import { UpdatePasswordDto } from '../dto/update-password.dto';
 import { BillingService } from '../../billing/billing.service';
 import { CloudinaryService } from '../../cloudinary/cloudinary.service';
@@ -77,15 +78,14 @@ export class UserService {
       throw new NotFoundException('Utilisateur non trouvé');
     }
 
-    // Si l'email est modifié, vérifier qu'il n'est pas déjà utilisé par un autre utilisateur
-    if (updateData.email && updateData.email !== existingUser.email) {
-      const emailExists = await this.prisma.user.findUnique({
-        where: { email: updateData.email },
-      });
-
-      if (emailExists) {
-        throw new BadRequestException('Cette adresse e-mail est déjà utilisée. Connectez-vous ou choisissez-en une autre.');
-      }
+    // Une nouvelle adresse passe par EmailChangeService, qui la fait confirmer.
+    if (
+      updateData.email &&
+      normalizeAuthEmail(updateData.email) !== existingUser.email.toLowerCase()
+    ) {
+      throw new BadRequestException(
+        'Pour changer d’adresse e-mail, rechargez InEat puis confirmez la nouvelle adresse.',
+      );
     }
 
     // Mettre à jour l'utilisateur
@@ -94,7 +94,6 @@ export class UserService {
       data: {
         ...(updateData.firstName && { firstName: updateData.firstName }),
         ...(updateData.lastName && { lastName: updateData.lastName }),
-        ...(updateData.email && { email: updateData.email }),
         ...(updateData.defaultServings !== undefined && {
           defaultServings: updateData.defaultServings,
         }),

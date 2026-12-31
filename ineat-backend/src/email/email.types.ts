@@ -16,6 +16,8 @@ export type TransactionalEmailType =
   | 'quota_warning'
   | 'quota_reached'
   | 'account_deleted'
+  | 'email_change_code'
+  | 'email_changed'
   | 'support_request';
 
 export interface TransactionalEmailMessage {
