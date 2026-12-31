@@ -8,17 +8,13 @@ import Utensils from 'lucide-react-native/icons/utensils';
 import { useRouter } from 'expo-router';
 import type { Href } from 'expo-router';
 import type { ReactElement } from 'react';
-import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackLink } from '@/components/back-link';
-import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
 import { ErrorNotice } from '@/components/error-notice';
-import { useProfile } from '@/components/profile-provider';
 import { COLORS } from '@/lib/colors';
-import { getInitials } from '@/lib/profile';
-import type { Profile } from '@/lib/profile';
 import { useSignOut } from '@/lib/use-sign-out';
 
 interface MenuItem {
@@ -57,43 +53,6 @@ const APP_ITEMS: MenuItem[] = [
     href: '/parametres/securite',
   },
 ];
-
-function AccountCard({ profile }: { profile: Profile }): ReactElement {
-  const name: string = `${profile.firstName} ${profile.lastName}`.trim();
-  const isPremium: boolean = profile.effectivePlan === 'PREMIUM';
-  return (
-    <View className="card flex-row items-center gap-4 p-4">
-      <View className="size-14 items-center justify-center overflow-hidden rounded-full bg-brand-100">
-        {profile.avatarUrl ? (
-          <Image
-            source={{ uri: profile.avatarUrl }}
-            accessibilityIgnoresInvertColors
-            className="size-full"
-          />
-        ) : (
-          <Text
-            allowFontScaling={false}
-            className="font-sans-semibold text-lg text-brand-800"
-          >
-            {getInitials(name)}
-          </Text>
-        )}
-      </View>
-      <View className="flex-1">
-        <Text className="font-sans-semibold text-base text-neutral-900">
-          {name}
-        </Text>
-        <Text numberOfLines={1} className="font-sans text-sm text-neutral-600">
-          {profile.email}
-        </Text>
-      </View>
-      <Badge
-        label={isPremium ? 'Premium' : 'Gratuit'}
-        variant={isPremium ? 'premium' : 'secondary'}
-      />
-    </View>
-  );
-}
 
 function MenuGroup({
   title,
@@ -146,7 +105,6 @@ function MenuGroup({
 
 export default function SettingsScreen(): ReactElement {
   const insets = useSafeAreaInsets();
-  const { profile } = useProfile();
   const { isSigningOut, error, signOut } = useSignOut();
 
   return (
@@ -160,7 +118,6 @@ export default function SettingsScreen(): ReactElement {
         <Text accessibilityRole="header" className="type-h1 text-neutral-900">
           Paramètres
         </Text>
-        {profile !== null && <AccountCard profile={profile} />}
       </View>
       <MenuGroup title="Mon compte" items={ACCOUNT_ITEMS} />
       <MenuGroup title="Application" items={APP_ITEMS} />
