@@ -12,7 +12,6 @@ import { useCallback, useState } from 'react';
 import type { ReactElement } from 'react';
 import {
   ActivityIndicator,
-  Image,
   RefreshControl,
   ScrollView,
   Text,
@@ -23,6 +22,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackLink } from '@/components/back-link';
 import { Badge } from '@/components/badge';
 import { ErrorNotice } from '@/components/error-notice';
+import { IdentityCard } from '@/components/identity-card';
 import { ProfileRow } from '@/components/profile-row';
 import { useProfile } from '@/components/profile-provider';
 import { SpendingChart } from '@/components/spending-chart';
@@ -32,7 +32,7 @@ import { getErrorMessage } from '@/lib/api';
 import { COLORS } from '@/lib/colors';
 import { getDietaryLabel } from '@/lib/dietary';
 import { plural } from '@/lib/format';
-import { getInitials, getProfileInsights, GOAL_LABELS } from '@/lib/profile';
+import { getProfileInsights, GOAL_LABELS } from '@/lib/profile';
 import type { MonthlySpending, Profile, ProfileInsights } from '@/lib/profile';
 
 const NO_RESTRICTION = 'Pas d’allergie ni de régime';
@@ -74,9 +74,8 @@ export default function ProfileScreen(): ReactElement {
   const openPersonalInfo = (): void => router.push('/profil/informations');
 
   const renderProfile = (current: Profile): ReactElement => {
-    const isPremium: boolean = current.effectivePlan === 'PREMIUM';
-    const planLabel: string = isPremium ? 'Premium' : 'Gratuit';
-    const name: string = `${current.firstName} ${current.lastName}`.trim();
+    const planLabel: string =
+      current.effectivePlan === 'PREMIUM' ? 'Premium' : 'Gratuit';
     const restrictions: string[] = [
       ...current.preferences.allergens,
       ...current.preferences.diets,
@@ -85,40 +84,7 @@ export default function ProfileScreen(): ReactElement {
 
     return (
       <>
-        <View className="card items-center gap-4 p-6">
-          <View className="size-24 items-center justify-center overflow-hidden rounded-full bg-brand-100">
-            {current.avatarUrl ? (
-              <Image
-                source={{ uri: current.avatarUrl }}
-                accessibilityIgnoresInvertColors
-                accessibilityLabel="Photo de profil"
-                className="size-full"
-              />
-            ) : (
-              <Text
-                allowFontScaling={false}
-                className="font-sans-semibold text-2xl text-brand-800"
-              >
-                {getInitials(name)}
-              </Text>
-            )}
-          </View>
-          <View className="items-center">
-            <Text
-              accessibilityRole="header"
-              className="type-h1 text-center text-neutral-900"
-            >
-              {name}
-            </Text>
-            <Text className="mb-3 mt-1 text-center font-sans text-base text-neutral-600">
-              {current.email}
-            </Text>
-            <Badge
-              label={planLabel}
-              variant={isPremium ? 'premium' : 'default'}
-            />
-          </View>
-        </View>
+        <IdentityCard profile={current} onEdit={openPersonalInfo} />
 
         {insights !== null && (
           <View className="flex-row gap-3">
