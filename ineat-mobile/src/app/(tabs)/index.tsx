@@ -50,6 +50,7 @@ import {
   listStock,
 } from '@/lib/stock';
 import type { Expiry, StockItem, StockStats } from '@/lib/stock';
+import { KeyboardSpace } from '@/components/keyboard-space';
 
 interface HomeData {
   stats: StockStats;
@@ -380,50 +381,54 @@ export default function HomeScreen(): ReactElement {
     profile?.firstName ?? session?.user.name.trim().split(' ')[0] ?? '';
 
   return (
-    <ScrollView
-      automaticallyAdjustKeyboardInsets
-      keyboardShouldPersistTaps="handled"
-      className="flex-1 bg-canvas"
-      contentContainerClassName="gap-4 p-4"
-      contentContainerStyle={{ paddingBottom: bottomSpace }}
-      refreshControl={
-        <RefreshControl refreshing={isRefreshing} onRefresh={refresh} />
-      }
-    >
-      <View className="flex-row items-end justify-between gap-3">
-        <View className="flex-1">
-          <Text className="font-sans text-sm text-neutral-600">
-            {formatWeekday(data?.loadedAt ?? new Date())}
-          </Text>
-          <Text accessibilityRole="header" className="type-h1 text-neutral-900">
-            {`Bonjour ${firstName || 'et bienvenue'}`}
-          </Text>
+    <KeyboardSpace>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        className="flex-1 bg-canvas"
+        contentContainerClassName="gap-4 p-4"
+        contentContainerStyle={{ paddingBottom: bottomSpace }}
+        refreshControl={
+          <RefreshControl refreshing={isRefreshing} onRefresh={refresh} />
+        }
+      >
+        <View className="flex-row items-end justify-between gap-3">
+          <View className="flex-1">
+            <Text className="font-sans text-sm text-neutral-600">
+              {formatWeekday(data?.loadedAt ?? new Date())}
+            </Text>
+            <Text
+              accessibilityRole="header"
+              className="type-h1 text-neutral-900"
+            >
+              {`Bonjour ${firstName || 'et bienvenue'}`}
+            </Text>
+          </View>
+          <Button
+            label="Scanner"
+            icon={ScanLine}
+            variant="secondary"
+            onPress={(): void => router.push('/scanner')}
+          />
         </View>
-        <Button
-          label="Scanner"
-          icon={ScanLine}
-          variant="secondary"
-          onPress={(): void => router.push('/scanner')}
-        />
-      </View>
 
-      {error !== null && (
-        <ErrorNotice
-          message={error}
-          onRetry={(): void => {
-            setError(null);
-            void loadData();
-          }}
-        />
-      )}
-      {data === null && error === null && (
-        <ActivityIndicator
-          size="large"
-          color={COLORS.accent600}
-          className="py-16"
-        />
-      )}
-      {data !== null && renderData(data)}
-    </ScrollView>
+        {error !== null && (
+          <ErrorNotice
+            message={error}
+            onRetry={(): void => {
+              setError(null);
+              void loadData();
+            }}
+          />
+        )}
+        {data === null && error === null && (
+          <ActivityIndicator
+            size="large"
+            color={COLORS.accent600}
+            className="py-16"
+          />
+        )}
+        {data !== null && renderData(data)}
+      </ScrollView>
+    </KeyboardSpace>
   );
 }

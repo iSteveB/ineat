@@ -4,7 +4,6 @@ import { useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import {
   Image,
-  KeyboardAvoidingView,
   Pressable,
   ScrollView,
   Text,
@@ -20,6 +19,8 @@ import { Button } from '@/components/button';
 import { ErrorNotice } from '@/components/error-notice';
 import { authClient } from '@/lib/auth-client';
 import { COLORS } from '@/lib/colors';
+import { useBottomInset } from '@/lib/use-keyboard';
+import { KeyboardSpace } from '@/components/keyboard-space';
 
 const LoginCredentialsSchema = z.object({
   email: z
@@ -41,6 +42,7 @@ const NETWORK_ERROR =
 
 export default function LoginScreen(): ReactElement {
   const insets = useSafeAreaInsets();
+  const bottomInset: number = useBottomInset();
   const passwordRef = useRef<TextInputInstance>(null);
   const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
@@ -75,13 +77,13 @@ export default function LoginScreen(): ReactElement {
   };
 
   return (
-    <KeyboardAvoidingView behavior="padding" className="flex-1 bg-canvas">
+    <KeyboardSpace>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerClassName="grow justify-center gap-8 px-4"
         contentContainerStyle={{
           paddingTop: insets.top + 24,
-          paddingBottom: insets.bottom + 24,
+          paddingBottom: bottomInset + 24,
         }}
       >
         <Image
@@ -177,6 +179,6 @@ export default function LoginScreen(): ReactElement {
           />
         </View>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardSpace>
   );
 }

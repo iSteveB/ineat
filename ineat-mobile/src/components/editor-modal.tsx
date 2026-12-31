@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { ErrorNotice } from '@/components/error-notice';
+import { useBottomInset } from '@/lib/use-keyboard';
 
 interface EditorModalProps {
   title: string;
@@ -31,6 +32,7 @@ export function EditorModal({
   children,
 }: EditorModalProps): ReactElement {
   const insets = useSafeAreaInsets();
+  const bottomInset: number = useBottomInset();
 
   return (
     <Modal
@@ -45,7 +47,7 @@ export function EditorModal({
       <KeyboardAvoidingView behavior="padding" className="flex-1 bg-canvas">
         <View
           className="flex-1"
-          style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
+          style={{ paddingTop: insets.top, paddingBottom: bottomInset }}
         >
           <View className="flex-row items-center justify-between gap-3 border-b border-neutral-200 bg-surface px-4 py-2">
             <Text

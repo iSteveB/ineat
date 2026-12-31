@@ -1,13 +1,7 @@
 import ArrowLeft from 'lucide-react-native/icons/arrow-left';
 import { useState } from 'react';
 import type { ReactElement } from 'react';
-import {
-  KeyboardAvoidingView,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
@@ -28,6 +22,8 @@ import { UNIT_TYPES } from '@/lib/add-product';
 import type { NewStockItem, ProductDraft, UnitType } from '@/lib/add-product';
 import { getUnitLabel, parseQuantity } from '@/lib/stock';
 import { suggestStorage } from '@/lib/storage-locations';
+import { useBottomInset } from '@/lib/use-keyboard';
+import { KeyboardSpace } from '@/components/keyboard-space';
 
 interface AddProductFormProps {
   product: ProductDraft;
@@ -50,6 +46,7 @@ export function AddProductForm({
   onSubmit,
 }: AddProductFormProps): ReactElement {
   const insets = useSafeAreaInsets();
+  const bottomInset: number = useBottomInset();
   const [name, setName] = useState<string>(product.name ?? initialName);
   const [brand, setBrand] = useState<string>(product.brand ?? '');
   const [category, setCategory] = useState<string | null>(product.category);
@@ -117,7 +114,7 @@ export function AddProductForm({
 
   return (
     // Cette vue impose sa propre marge basse : celle de l'écran va dedans.
-    <KeyboardAvoidingView behavior="padding" className="flex-1 bg-canvas">
+    <KeyboardSpace>
       <View
         className="flex-row items-center gap-1 border-b border-neutral-200 bg-surface px-2 pb-2"
         style={{ paddingTop: insets.top + 8 }}
@@ -296,7 +293,7 @@ export function AddProductForm({
 
       <View
         className="gap-3 border-t border-neutral-200 bg-surface px-4 pt-3"
-        style={{ paddingBottom: insets.bottom + 12 }}
+        style={{ paddingBottom: bottomInset + 12 }}
       >
         {error !== null && <ErrorNotice message={error} />}
         <Button
@@ -305,6 +302,6 @@ export function AddProductForm({
           onPress={(): void => void handleSubmit()}
         />
       </View>
-    </KeyboardAvoidingView>
+    </KeyboardSpace>
   );
 }

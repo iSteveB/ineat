@@ -33,6 +33,7 @@ import { COLORS } from '@/lib/colors';
 import { countProducts } from '@/lib/format';
 import { getStorages, listStock, matchesSearch } from '@/lib/stock';
 import type { StockItem } from '@/lib/stock';
+import { KeyboardSpace } from '@/components/keyboard-space';
 
 type StorageFilter = 'ALL' | 'FRESH' | 'FREEZER' | 'PANTRY';
 
@@ -330,30 +331,32 @@ export default function StockScreen(): ReactElement {
   };
 
   return (
-    <FlatList<StockItem>
-      data={visibleItems}
-      keyExtractor={(item: StockItem): string => item.id}
-      keyboardShouldPersistTaps="handled"
-      onRefresh={refresh}
-      refreshing={isRefreshing}
-      className="flex-1 bg-canvas"
-      contentContainerStyle={{ padding: 16, paddingBottom: bottomSpace }}
-      ListHeaderComponent={header}
-      ListEmptyComponent={renderEmpty()}
-      renderItem={({ item }: { item: StockItem }): ReactElement => (
-        <View className="pb-3">
-          <StockItemRow
-            item={item}
-            now={now}
-            onPress={(): void =>
-              router.push({
-                pathname: '/product/[id]',
-                params: { id: item.product.id },
-              })
-            }
-          />
-        </View>
-      )}
-    />
+    <KeyboardSpace>
+      <FlatList<StockItem>
+        data={visibleItems}
+        keyExtractor={(item: StockItem): string => item.id}
+        keyboardShouldPersistTaps="handled"
+        onRefresh={refresh}
+        refreshing={isRefreshing}
+        className="flex-1 bg-canvas"
+        contentContainerStyle={{ padding: 16, paddingBottom: bottomSpace }}
+        ListHeaderComponent={header}
+        ListEmptyComponent={renderEmpty()}
+        renderItem={({ item }: { item: StockItem }): ReactElement => (
+          <View className="pb-3">
+            <StockItemRow
+              item={item}
+              now={now}
+              onPress={(): void =>
+                router.push({
+                  pathname: '/product/[id]',
+                  params: { id: item.product.id },
+                })
+              }
+            />
+          </View>
+        )}
+      />
+    </KeyboardSpace>
   );
 }

@@ -14,7 +14,6 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AddProductForm } from '@/components/add-product-form';
 import { AddedProductCard } from '@/components/added-product-card';
@@ -42,6 +41,8 @@ import { plural } from '@/lib/format';
 import { listCategories } from '@/lib/invoice-review';
 import type { Category } from '@/lib/invoice-review';
 import { useAndroidBack } from '@/lib/use-android-back';
+import { useBottomInset } from '@/lib/use-keyboard';
+import { KeyboardSpace } from '@/components/keyboard-space';
 
 const MIN_SEARCH_LENGTH = 2;
 const SEARCH_DELAY_MS = 300;
@@ -59,7 +60,7 @@ interface SearchResponse {
 }
 
 export default function SearchProductScreen(): ReactElement {
-  const insets = useSafeAreaInsets();
+  const bottomInset: number = useBottomInset();
   const [step, setStep] = useState<Step>({ name: 'search' });
   const [text, setText] = useState<string>('');
   const [response, setResponse] = useState<SearchResponse | null>(null);
@@ -149,146 +150,149 @@ export default function SearchProductScreen(): ReactElement {
   );
 
   return (
-    <ScrollView
-      automaticallyAdjustKeyboardInsets
-      keyboardShouldPersistTaps="handled"
-      className="flex-1 bg-canvas"
-      contentContainerClassName={`gap-4 p-4 ${step.name === 'added' ? 'grow justify-center' : ''}`}
-      contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
-    >
-      <Stack.Screen options={{ headerShown: true }} />
-      {step.name === 'added' ? (
-        <AddedProductCard
-          item={step.item}
-          nextLabel="Ajouter un autre produit"
-          nextIcon={Plus}
-          onNext={(): void => {
-            setText('');
-            backToSearch();
-          }}
-        />
-      ) : (
-        <>
-          <BackLink label="Retour" />
-          <View>
-            <Text
-              accessibilityRole="header"
-              className="type-h1 text-neutral-900"
-            >
-              Ajout manuel
-            </Text>
-            <Text className="font-sans text-base text-neutral-600">
-              Recherchez le produit, ou créez-le s’il n’existe pas.
-            </Text>
-          </View>
-
-          <WidgetCard title="Rechercher un produit">
-            <View className="h-12 flex-row items-center gap-2.5 rounded-md border border-neutral-400 bg-surface pl-3.5 shadow-xs">
-              {isLoading ? (
-                <ActivityIndicator size="small" color={COLORS.neutral600} />
-              ) : (
-                <Search size={20} color={COLORS.neutral600} />
-              )}
-              <TextInput
-                accessibilityLabel="Rechercher un produit"
-                autoCorrect={false}
-                autoFocus
-                onChangeText={setText}
-                returnKeyType="search"
-                value={text}
-                className="h-full flex-1 font-sans text-base text-neutral-900"
-              />
-              {text !== '' && (
-                <Pressable
-                  accessibilityLabel="Effacer la recherche"
-                  accessibilityRole="button"
-                  onPress={(): void => setText('')}
-                  className="size-11 items-center justify-center active:opacity-60"
-                >
-                  <X size={20} color={COLORS.neutral600} />
-                </Pressable>
-              )}
-            </View>
-            <Text className="mt-2 font-sans text-sm text-neutral-600">
-              {query !== '' && !canSearch
-                ? 'Entrez au moins 2 caractères.'
-                : 'Nom, marque ou code-barres.'}
-            </Text>
-          </WidgetCard>
-
-          {current !== null && current.error !== null && (
-            <ErrorNotice
-              message={current.error}
-              onRetry={(): void => {
-                setResponse(null);
-                setAttempt(attempt + 1);
-              }}
-            />
-          )}
-
-          {current !== null && current.products.length > 0 && (
-            <>
-              <View className="gap-3">
-                {current.products.map((product: FoundProduct): ReactElement => (
-                  <FoundProductRow
-                    key={product.id}
-                    product={product}
-                    onPress={(): void =>
-                      setStep({
-                        name: 'form',
-                        product: toProductDraft(product),
-                        initialName: '',
-                      })
-                    }
-                  />
-                ))}
-              </View>
-              <Text className="text-center font-sans text-sm text-neutral-600">
-                {`${current.products.length} ${plural(current.products.length, 'produit trouvé', 'produits trouvés')}`}
-              </Text>
-              {createButton('Créer un nouveau produit')}
-            </>
-          )}
-
-          {current !== null &&
-            current.error === null &&
-            current.products.length === 0 && (
-              <View
-                accessibilityLiveRegion="polite"
-                className="gap-3 rounded-md bg-warning-50 p-4"
-              >
-                <View className="flex-row gap-2">
-                  <View className="pt-0.5">
-                    <CircleAlert size={18} color={COLORS.warning700} />
-                  </View>
-                  <Text className="flex-1 font-sans text-base text-neutral-900">
-                    {`Aucun produit trouvé pour « ${query} ».`}
-                  </Text>
-                </View>
-                {createButton('Créer ce produit')}
-              </View>
-            )}
-
-          {query === '' && (
-            <View className="card items-center gap-3 px-6 py-10">
-              <View className="size-14 items-center justify-center rounded-lg bg-accent-50">
-                <Search size={28} color={COLORS.accent800} />
-              </View>
+    <KeyboardSpace>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        className="flex-1 bg-canvas"
+        contentContainerClassName={`gap-4 p-4 ${step.name === 'added' ? 'grow justify-center' : ''}`}
+        contentContainerStyle={{ paddingBottom: bottomInset + 24 }}
+      >
+        <Stack.Screen options={{ headerShown: true }} />
+        {step.name === 'added' ? (
+          <AddedProductCard
+            item={step.item}
+            nextLabel="Ajouter un autre produit"
+            nextIcon={Plus}
+            onNext={(): void => {
+              setText('');
+              backToSearch();
+            }}
+          />
+        ) : (
+          <>
+            <BackLink label="Retour" />
+            <View>
               <Text
                 accessibilityRole="header"
-                className="type-h3 text-center text-neutral-900"
+                className="type-h1 text-neutral-900"
               >
-                Commencez par rechercher
+                Ajout manuel
               </Text>
-              <Text className="text-center font-sans text-sm text-neutral-700">
-                Si le produit existe déjà, il suffira d’indiquer la quantité et
-                la date. Sinon, vous pourrez le créer.
+              <Text className="font-sans text-base text-neutral-600">
+                Recherchez le produit, ou créez-le s’il n’existe pas.
               </Text>
-              {createButton('Créer directement un produit')}
             </View>
-          )}
-        </>
-      )}
-    </ScrollView>
+
+            <WidgetCard title="Rechercher un produit">
+              <View className="h-12 flex-row items-center gap-2.5 rounded-md border border-neutral-400 bg-surface pl-3.5 shadow-xs">
+                {isLoading ? (
+                  <ActivityIndicator size="small" color={COLORS.neutral600} />
+                ) : (
+                  <Search size={20} color={COLORS.neutral600} />
+                )}
+                <TextInput
+                  accessibilityLabel="Rechercher un produit"
+                  autoCorrect={false}
+                  autoFocus
+                  onChangeText={setText}
+                  returnKeyType="search"
+                  value={text}
+                  className="h-full flex-1 font-sans text-base text-neutral-900"
+                />
+                {text !== '' && (
+                  <Pressable
+                    accessibilityLabel="Effacer la recherche"
+                    accessibilityRole="button"
+                    onPress={(): void => setText('')}
+                    className="size-11 items-center justify-center active:opacity-60"
+                  >
+                    <X size={20} color={COLORS.neutral600} />
+                  </Pressable>
+                )}
+              </View>
+              <Text className="mt-2 font-sans text-sm text-neutral-600">
+                {query !== '' && !canSearch
+                  ? 'Entrez au moins 2 caractères.'
+                  : 'Nom, marque ou code-barres.'}
+              </Text>
+            </WidgetCard>
+
+            {current !== null && current.error !== null && (
+              <ErrorNotice
+                message={current.error}
+                onRetry={(): void => {
+                  setResponse(null);
+                  setAttempt(attempt + 1);
+                }}
+              />
+            )}
+
+            {current !== null && current.products.length > 0 && (
+              <>
+                <View className="gap-3">
+                  {current.products.map(
+                    (product: FoundProduct): ReactElement => (
+                      <FoundProductRow
+                        key={product.id}
+                        product={product}
+                        onPress={(): void =>
+                          setStep({
+                            name: 'form',
+                            product: toProductDraft(product),
+                            initialName: '',
+                          })
+                        }
+                      />
+                    ),
+                  )}
+                </View>
+                <Text className="text-center font-sans text-sm text-neutral-600">
+                  {`${current.products.length} ${plural(current.products.length, 'produit trouvé', 'produits trouvés')}`}
+                </Text>
+                {createButton('Créer un nouveau produit')}
+              </>
+            )}
+
+            {current !== null &&
+              current.error === null &&
+              current.products.length === 0 && (
+                <View
+                  accessibilityLiveRegion="polite"
+                  className="gap-3 rounded-md bg-warning-50 p-4"
+                >
+                  <View className="flex-row gap-2">
+                    <View className="pt-0.5">
+                      <CircleAlert size={18} color={COLORS.warning700} />
+                    </View>
+                    <Text className="flex-1 font-sans text-base text-neutral-900">
+                      {`Aucun produit trouvé pour « ${query} ».`}
+                    </Text>
+                  </View>
+                  {createButton('Créer ce produit')}
+                </View>
+              )}
+
+            {query === '' && (
+              <View className="card items-center gap-3 px-6 py-10">
+                <View className="size-14 items-center justify-center rounded-lg bg-accent-50">
+                  <Search size={28} color={COLORS.accent800} />
+                </View>
+                <Text
+                  accessibilityRole="header"
+                  className="type-h3 text-center text-neutral-900"
+                >
+                  Commencez par rechercher
+                </Text>
+                <Text className="text-center font-sans text-sm text-neutral-700">
+                  Si le produit existe déjà, il suffira d’indiquer la quantité
+                  et la date. Sinon, vous pourrez le créer.
+                </Text>
+                {createButton('Créer directement un produit')}
+              </View>
+            )}
+          </>
+        )}
+      </ScrollView>
+    </KeyboardSpace>
   );
 }

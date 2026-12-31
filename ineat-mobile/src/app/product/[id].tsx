@@ -18,7 +18,6 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
@@ -48,6 +47,8 @@ import {
   updateStockLot,
 } from '@/lib/stock';
 import type { Expiry, StockItem, StockLot, StockLotChanges } from '@/lib/stock';
+import { useBottomInset } from '@/lib/use-keyboard';
+import { KeyboardSpace } from '@/components/keyboard-space';
 
 const NUTRISCORE_LABELS: ReadonlyMap<string, string> = new Map<string, string>([
   ['A', 'Excellentes qualités nutritionnelles'],
@@ -110,7 +111,7 @@ function Ingredients({ text }: { text: string }): ReactElement {
 
 export default function ProductScreen(): ReactElement {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const bottomInset: number = useBottomInset();
   const { id } = useLocalSearchParams<{ id: string }>();
   // `undefined` pendant le chargement, `null` si le produit n'est plus là.
   const [item, setItem] = useState<StockItem | null | undefined>(undefined);
@@ -439,12 +440,11 @@ export default function ProductScreen(): ReactElement {
   );
 
   return (
-    <View className="flex-1 bg-canvas">
+    <KeyboardSpace>
       <ScrollView
-        automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
         contentContainerClassName="gap-4 p-4"
-        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+        contentContainerStyle={{ paddingBottom: bottomInset + 24 }}
       >
         <View className="flex-row items-center justify-between gap-3">
           <BackLink label="Retour" />
@@ -511,6 +511,6 @@ export default function ProductScreen(): ReactElement {
           }
         />
       )}
-    </View>
+    </KeyboardSpace>
   );
 }

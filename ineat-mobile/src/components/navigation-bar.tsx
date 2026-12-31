@@ -6,12 +6,12 @@ import House from 'lucide-react-native/icons/house';
 import Package from 'lucide-react-native/icons/package';
 import Plus from 'lucide-react-native/icons/plus';
 import Wallet from 'lucide-react-native/icons/wallet';
-import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
-import { Keyboard, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { COLORS } from '@/lib/colors';
+import { useKeyboardTop } from '@/lib/use-keyboard';
 
 interface NavigationEntry {
   label: string;
@@ -29,28 +29,18 @@ const RIGHT_ENTRIES: NavigationEntry[] = [
 ];
 
 /** Place à garder en bas d'une page, pour que la barre ne cache rien. */
-export const useNavigationBarSpace = (): number =>
-  Math.max(16, useSafeAreaInsets().bottom) + 96;
+export const useNavigationBarSpace = (): number => {
+  const { bottom } = useSafeAreaInsets();
+  // La barre disparaît quand le clavier s'ouvre.
+  return useKeyboardTop() !== null ? 24 : Math.max(16, bottom) + 96;
+};
 
 /** Barre flottante : quatre destinations et le bouton d'ajout central. */
 export function NavigationBar(): ReactElement | null {
   const router = useRouter();
   const pathname: string = usePathname();
   const insets = useSafeAreaInsets();
-  const [isKeyboardOpen, setIsKeyboardOpen] = useState<boolean>(false);
-
-  useEffect((): (() => void) => {
-    const subscriptions = [
-      Keyboard.addListener('keyboardDidShow', (): void =>
-        setIsKeyboardOpen(true),
-      ),
-      Keyboard.addListener('keyboardDidHide', (): void =>
-        setIsKeyboardOpen(false),
-      ),
-    ];
-    return (): void =>
-      subscriptions.forEach((subscription): void => subscription.remove());
-  }, []);
+  const isKeyboardOpen: boolean = useKeyboardTop() !== null;
 
   if (isKeyboardOpen) return null;
 

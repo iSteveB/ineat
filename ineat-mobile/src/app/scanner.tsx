@@ -6,7 +6,6 @@ import TriangleAlert from 'lucide-react-native/icons/triangle-alert';
 import { useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import {
-  KeyboardAvoidingView,
   Linking,
   Pressable,
   ScrollView,
@@ -32,6 +31,8 @@ import {
 } from '@/lib/add-product';
 import type { AddedItem, NewStockItem, ProductDraft } from '@/lib/add-product';
 import { useAndroidBack } from '@/lib/use-android-back';
+import { useBottomInset } from '@/lib/use-keyboard';
+import { KeyboardSpace } from '@/components/keyboard-space';
 
 const CONTRIBUTE_URL = 'https://fr.openfoodfacts.org/contribuer';
 
@@ -45,6 +46,7 @@ type Step =
 export default function ScannerScreen(): ReactElement {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const bottomInset: number = useBottomInset();
   const [step, setStep] = useState<Step>({ name: 'camera' });
   /** Dernier code cherché, gardé pour réessayer. */
   const [barcode, setBarcode] = useState<string>('');
@@ -137,13 +139,13 @@ export default function ScannerScreen(): ReactElement {
   }
 
   return (
-    <KeyboardAvoidingView behavior="padding" className="flex-1 bg-canvas">
+    <KeyboardSpace>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerClassName="grow justify-center px-4"
         contentContainerStyle={{
           paddingTop: insets.top + 16,
-          paddingBottom: insets.bottom + 16,
+          paddingBottom: bottomInset + 16,
         }}
       >
         {step.name === 'manual' && (
@@ -227,6 +229,6 @@ export default function ScannerScreen(): ReactElement {
           />
         )}
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardSpace>
   );
 }
