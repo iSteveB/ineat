@@ -17,6 +17,7 @@ import type { Profile } from '@/lib/profile';
 interface ProfileContextValue {
   /** `null` tant que le profil n'a pas pu être lu. */
   profile: Profile | null;
+  setProfile: (profile: Profile) => void;
   unreadCount: number;
   setUnreadCount: (count: number) => void;
   /** Relit le profil et le nombre de notifications non lues. */
@@ -25,6 +26,7 @@ interface ProfileContextValue {
 
 const ProfileContext = createContext<ProfileContextValue>({
   profile: null,
+  setProfile: (): void => undefined,
   unreadCount: 0,
   setUnreadCount: (): void => undefined,
   refresh: async (): Promise<void> => undefined,
@@ -64,7 +66,7 @@ export function ProfileProvider({
   }, [refresh]);
 
   const value = useMemo<ProfileContextValue>(
-    () => ({ profile, unreadCount, setUnreadCount, refresh }),
+    () => ({ profile, setProfile, unreadCount, setUnreadCount, refresh }),
     [profile, unreadCount, refresh],
   );
 

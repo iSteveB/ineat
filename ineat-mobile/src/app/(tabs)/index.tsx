@@ -1,4 +1,4 @@
-import { useFocusEffect, useRouter } from 'expo-router';
+import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 import CalendarX from 'lucide-react-native/icons/calendar-x';
 import ChefHat from 'lucide-react-native/icons/chef-hat';
 import Clock from 'lucide-react-native/icons/clock';
@@ -379,6 +379,11 @@ export default function HomeScreen(): ReactElement {
 
   const firstName: string =
     profile?.firstName ?? session?.user.name.trim().split(' ')[0] ?? '';
+
+  // Profil pas encore lu, par exemple hors connexion : l'accueil s'affiche.
+  if (profile?.profileOnboardingCompletedAt === null) {
+    return <Redirect href="/bienvenue" />;
+  }
 
   return (
     <KeyboardSpace>

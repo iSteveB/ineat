@@ -33,3 +33,9 @@ export const getDietaryLabel = (id: string): string =>
   [...ALLERGENS, ...DIETS].find(
     (option: DietaryOption): boolean => option.id === id,
   )?.label ?? id;
+
+/** Coche ou décoche une option. */
+export const toggleOption = (ids: string[], id: string): string[] =>
+  ids.includes(id)
+    ? ids.filter((other: string): boolean => other !== id)
+    : [...ids, id];

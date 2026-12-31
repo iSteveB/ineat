@@ -34,6 +34,8 @@ const ProfileSchema = z.object({
   primaryGoal: z.enum(PRIMARY_GOALS).nullish().catch(null),
   defaultServings: z.number().catch(4),
   effectivePlan: z.enum(['FREE', 'PREMIUM']).catch('FREE'),
+  /** `null` tant que « Faisons connaissance » n'a été ni rempli ni passé. */
+  profileOnboardingCompletedAt: z.string().nullish(),
   preferences: DietaryPreferencesSchema.catch({ allergens: [], diets: [] }),
   capabilities: z.object({
     inventoryLimit: z.number(),
@@ -96,6 +98,35 @@ export const updateDietaryPreferences = async (
     method: 'PATCH',
     body: JSON.stringify(preferences),
   });
+};
+
+export interface OnboardingAnswers {
+  defaultServings: number;
+  allergens: string[];
+  primaryGoal: PrimaryGoal | null;
+}
+
+/** Enregistre les réponses, ou `null` pour passer, et renvoie le profil. */
+export const completeOnboarding = async (
+  answers: OnboardingAnswers | null,
+): Promise<Profile> => {
+  if (answers !== null) {
+    await requestApi('/user/dietary-restrictions', {
+      method: 'PATCH',
+      body: JSON.stringify({ allergens: answers.allergens }),
+    });
+  }
+  await requestApi('/user/profile', {
+    method: 'PATCH',
+    body: JSON.stringify({
+      ...(answers !== null && {
+        defaultServings: answers.defaultServings,
+        primaryGoal: answers.primaryGoal,
+      }),
+      completeProfileOnboarding: true,
+    }),
+  });
+  return getProfile();
 };
 
 export const getInitials = (name: string): string =>

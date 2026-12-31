@@ -5,6 +5,8 @@ import { QuantityButton } from '@/components/quantity-button';
 
 interface StepperProps {
   label: string;
+  /** À vrai quand un titre pose déjà la question. */
+  isLabelHidden?: boolean;
   value: number;
   valueLabel: string;
   max: number;
@@ -15,6 +17,7 @@ interface StepperProps {
 /** Petit nombre, à partir de 1, réglé avec « − » et « + ». */
 export function Stepper({
   label,
+  isLabelHidden = false,
   value,
   valueLabel,
   max,
@@ -23,7 +26,11 @@ export function Stepper({
 }: StepperProps): ReactElement {
   return (
     <View className="gap-1.5">
-      <Text className="font-sans-medium text-sm text-neutral-900">{label}</Text>
+      {!isLabelHidden && (
+        <Text className="font-sans-medium text-sm text-neutral-900">
+          {label}
+        </Text>
+      )}
       <View className="flex-row items-center gap-3">
         <QuantityButton
           action="decrease"

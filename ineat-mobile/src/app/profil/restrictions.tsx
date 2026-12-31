@@ -1,72 +1,22 @@
-import Check from 'lucide-react-native/icons/check';
-import TriangleAlert from 'lucide-react-native/icons/triangle-alert';
 import { useCallback, useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AllergenPicker } from '@/components/allergen-picker';
 import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
 import { ErrorNotice } from '@/components/error-notice';
+import { OptionTile } from '@/components/option-tile';
 import { useProfile } from '@/components/profile-provider';
 import { SuccessNotice } from '@/components/success-notice';
 import { WidgetCard } from '@/components/widget-card';
 import { getErrorMessage } from '@/lib/api';
 import { COLORS } from '@/lib/colors';
-import { ALLERGENS, DIETS } from '@/lib/dietary';
+import { DIETS, toggleOption } from '@/lib/dietary';
 import type { DietaryOption } from '@/lib/dietary';
 import { getDietaryPreferences, updateDietaryPreferences } from '@/lib/profile';
 import type { DietaryPreferences } from '@/lib/profile';
-
-interface OptionTileProps {
-  label: string;
-  isSelected: boolean;
-  isDisabled: boolean;
-  onPress: () => void;
-}
-
-const toggle = (ids: string[], id: string): string[] =>
-  ids.includes(id)
-    ? ids.filter((other: string): boolean => other !== id)
-    : [...ids, id];
-
-function OptionTile({
-  label,
-  isSelected,
-  isDisabled,
-  onPress,
-}: OptionTileProps): ReactElement {
-  return (
-    <Pressable
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: isSelected, disabled: isDisabled }}
-      disabled={isDisabled}
-      onPress={onPress}
-      className={`min-h-12 grow basis-[45%] flex-row items-center justify-center gap-1.5 rounded-lg border px-3 py-2 ${
-        isSelected
-          ? 'border-accent-600 bg-accent-50'
-          : 'border-neutral-300 bg-surface active:bg-neutral-100'
-      }`}
-    >
-      {isSelected && <Check size={16} color={COLORS.accent800} />}
-      <Text
-        className={`shrink text-center text-sm ${
-          isSelected
-            ? 'font-sans-semibold text-accent-800'
-            : 'font-sans-medium text-neutral-700'
-        }`}
-      >
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
 
 export default function DietaryRestrictionsScreen(): ReactElement {
   const insets = useSafeAreaInsets();
@@ -120,34 +70,13 @@ export default function DietaryRestrictionsScreen(): ReactElement {
           title="Allergies et intolérances"
           subtitle="Sélectionnez ce que vous ne pouvez pas manger."
         >
-          <View className="flex-row flex-wrap gap-2">
-            <OptionTile
-              label="Aucune"
-              isSelected={allergens.length === 0}
-              isDisabled={isSaving}
-              onPress={(): void => change({ allergens: [], diets })}
-            />
-            {ALLERGENS.map(({ id, label }: DietaryOption): ReactElement => (
-              <OptionTile
-                key={id}
-                label={label}
-                isSelected={allergens.includes(id)}
-                isDisabled={isSaving}
-                onPress={(): void =>
-                  change({ allergens: toggle(allergens, id), diets })
-                }
-              />
-            ))}
-          </View>
-          <View className="mt-4 flex-row gap-2 rounded-lg bg-warning-50 p-3">
-            <View className="pt-0.5">
-              <TriangleAlert size={16} color={COLORS.warning700} />
-            </View>
-            <Text className="flex-1 font-sans text-sm text-neutral-700">
-              Les suggestions InEat ne remplacent jamais la vérification des
-              ingrédients et des étiquettes.
-            </Text>
-          </View>
+          <AllergenPicker
+            allergens={allergens}
+            isDisabled={isSaving}
+            onChange={(updated: string[]): void =>
+              change({ allergens: updated, diets })
+            }
+          />
         </WidgetCard>
 
         <WidgetCard
@@ -162,7 +91,7 @@ export default function DietaryRestrictionsScreen(): ReactElement {
                 isSelected={diets.includes(id)}
                 isDisabled={isSaving}
                 onPress={(): void =>
-                  change({ allergens, diets: toggle(diets, id) })
+                  change({ allergens, diets: toggleOption(diets, id) })
                 }
               />
             ))}
