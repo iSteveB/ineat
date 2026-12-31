@@ -9,6 +9,12 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', {
   timeZone: 'UTC',
 });
 
+const shortDateFormat = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+});
+
 const fullDateFormat = new Intl.DateTimeFormat('fr-FR', {
   day: 'numeric',
   month: 'long',
@@ -42,6 +48,12 @@ const longMonthFormat = new Intl.DateTimeFormat('fr-FR', {
   timeZone: 'UTC',
 });
 
+const monthYearFormat = new Intl.DateTimeFormat('fr-FR', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
 const weekdayFormat = new Intl.DateTimeFormat('fr-FR', {
   weekday: 'long',
   day: 'numeric',
@@ -59,6 +71,10 @@ export const formatRoundCurrency = (value: number): string =>
 
 export const formatDate = (isoDate: string): string =>
   dateFormat.format(new Date(isoDate));
+
+/** Comme « 28 déc. ». */
+export const formatShortDate = (isoDate: string): string =>
+  shortDateFormat.format(new Date(isoDate));
 
 /** Avec l'année : une date de péremption peut être lointaine. */
 export const formatFullDate = (isoDate: string): string =>
@@ -116,6 +132,22 @@ export const formatMonth = (month: string, isShort: boolean): string =>
   (isShort ? shortMonthFormat : longMonthFormat).format(
     new Date(`${month}-01T00:00:00.000Z`),
   );
+
+/** Mois « AAAA-MM » avec son année, comme « Décembre 2026 ». */
+export const formatMonthYear = (month: string): string => {
+  const label: string = monthYearFormat.format(
+    new Date(`${month}-01T00:00:00.000Z`),
+  );
+  return label.charAt(0).toUpperCase() + label.slice(1);
+};
+
+/** Le mois en cours sur le téléphone, au format « AAAA-MM ». */
+export const getCurrentMonth = (): string => toDay(new Date()).slice(0, 7);
+
+export const shiftMonth = (month: string, offset: number): string => {
+  const [year = 0, monthNumber = 1] = month.split('-').map(Number);
+  return toDay(new Date(year, monthNumber - 1 + offset, 1)).slice(0, 7);
+};
 
 export const countProducts = (count: number): string =>
   `${count} ${count < 2 ? 'produit' : 'produits'}`;
