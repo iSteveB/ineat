@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { expo } from '@better-auth/expo';
 import { betterAuth, type BetterAuthPlugin } from 'better-auth';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
+import { emailOTP } from 'better-auth/plugins/email-otp';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../../prisma/generated/prisma/client';
@@ -11,11 +12,13 @@ import {
   isSignUpEmailPath,
   normalizeAuthEmail,
 } from './auth-email';
+import { allowCodeRequest, isCodeRequestPath } from './auth-code-limit';
 import { withEmailVerificationCallback } from './email-verification-url';
 import { isEmailEnabled } from '../config/email-enabled';
 import { getAllowedOrigins, MOBILE_APP_ORIGIN } from '../config/origins';
 import {
   createRecipientReference,
+  sendCodeEmail,
   sendEmailVerificationEmail,
   sendPasswordResetEmail,
   sendWelcomeEmail,
@@ -39,6 +42,50 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const mobileAppPlugin: BetterAuthPlugin = expo();
 
+/** Ajouté par le client Expo de better-auth, donc par l'app mobile seulement. */
+const isMobileRequest = (request: Request | undefined): boolean =>
+  request?.headers.has('expo-origin') ?? false;
+
+/** L'app demande un code à saisir : un lien ouvrirait le site, hors de l'app. */
+const codePlugin: BetterAuthPlugin = emailOTP({
+  otpLength: 6,
+  expiresIn: 15 * 60,
+  allowedAttempts: 5,
+  storeOTP: 'encrypted',
+  disableSignUp: true,
+  sendVerificationOTP: async ({ email, otp, type }): Promise<void> => {
+    if (type === 'email-verification' && !emailEnabled) return;
+    if (type !== 'email-verification' && type !== 'forget-password') return;
+    const user = await prisma.user.findUnique({
+      where: { email },
+      select: { firstName: true, emailVerified: true },
+    });
+    // Une adresse déjà confirmée se connecte avec son mot de passe.
+    if (type === 'email-verification' && user?.emailVerified) return;
+    await sendCodeEmail({
+      to: email,
+      firstName: user?.firstName,
+      code: otp,
+      purpose:
+        type === 'forget-password' ? 'password_reset' : 'email_verification',
+    });
+  },
+});
+
+// Le type complet du plugin ne peut pas être nommé dans les déclarations.
+interface CodeApi {
+  sendVerificationOTP: (input: {
+    body: { email: string; type: 'email-verification' };
+  }) => Promise<unknown>;
+}
+
+/** Si un code vient déjà de partir, better-auth note le refus et poursuit : ce code reste valable. */
+const sendMobileVerificationCode = async (email: string): Promise<void> => {
+  await (auth.api as unknown as CodeApi).sendVerificationOTP({
+    body: { email, type: 'email-verification' },
+  });
+};
+
 export const auth = betterAuth({
   appName: 'InEat',
   baseURL: process.env.BETTER_AUTH_URL,
@@ -48,7 +95,15 @@ export const auth = betterAuth({
     provider: 'postgresql',
   }),
   trustedOrigins: [...configuredTrustedOrigins, MOBILE_APP_ORIGIN],
-  plugins: [mobileAppPlugin],
+  plugins: [mobileAppPlugin, codePlugin],
+  // Le reste du plugin de codes ne sert pas : autant ne pas l'exposer.
+  disabledPaths: [
+    '/sign-in/email-otp',
+    '/forget-password/email-otp',
+    '/email-otp/check-verification-otp',
+    '/email-otp/request-email-change',
+    '/email-otp/change-email',
+  ],
   user: {
     modelName: 'User',
     fields: {
@@ -82,8 +137,12 @@ export const auth = betterAuth({
     sendOnSignUp: emailEnabled,
     sendOnSignIn: emailEnabled,
     autoSignInAfterVerification: true,
-    sendVerificationEmail: async ({ user, url }) => {
+    sendVerificationEmail: async ({ user, url }, request) => {
       if (!emailEnabled) return;
+      if (isMobileRequest(request)) {
+        await sendMobileVerificationCode(user.email);
+        return;
+      }
       await sendEmailVerificationEmail({
         to: user.email,
         name: user.name,
@@ -155,6 +214,25 @@ export const auth = betterAuth({
   },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
+      if (
+        isCodeRequestPath(ctx.path) &&
+        isRecord(ctx.body) &&
+        typeof ctx.body.email === 'string'
+      ) {
+        const isAllowed = await allowCodeRequest(
+          prisma,
+          ctx.path,
+          normalizeAuthEmail(ctx.body.email),
+        );
+        if (!isAllowed) {
+          throw new APIError('TOO_MANY_REQUESTS', {
+            code: 'TOO_MANY_CODES',
+            message: 'Too many codes requested',
+          });
+        }
+        return;
+      }
+
       if (
         !isEmailAuthPath(ctx.path) ||
         !isRecord(ctx.body) ||

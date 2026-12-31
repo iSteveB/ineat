@@ -17,7 +17,7 @@ import {
   sendSubscriptionChangedEmail,
   sendQuotaEmail,
   sendAccountDeletedEmail,
-  sendEmailChangeCodeEmail,
+  sendCodeEmail,
   sendEmailChangedEmail,
   sendSupportRequestEmail,
 } from './email-sender';
@@ -195,7 +195,7 @@ export class EmailService {
     code: string;
   }) {
     return this.sendObserved('email_change_code', (transport) =>
-      sendEmailChangeCodeEmail(input, transport),
+      sendCodeEmail({ ...input, purpose: 'email_change' }, transport),
     );
   }
 

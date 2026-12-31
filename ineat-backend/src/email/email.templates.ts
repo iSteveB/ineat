@@ -68,7 +68,13 @@ export type AccountDeletedEmailInput = {
   firstName?: string | null;
 };
 
-export type EmailChangeCodeInput = {
+export type CodeEmailPurpose =
+  | 'email_change'
+  | 'email_verification'
+  | 'password_reset';
+
+export type CodeEmailInput = {
+  purpose: CodeEmailPurpose;
   firstName?: string | null;
   code: string;
 };
@@ -236,26 +242,46 @@ export function createAccountDeletedEmail(input: AccountDeletedEmailInput) {
   };
 }
 
-export function createEmailChangeCodeEmail(input: EmailChangeCodeInput) {
+const CODE_EMAILS: Record<
+  CodeEmailPurpose,
+  { subject: string; title: string; body: string }
+> = {
+  email_change: {
+    subject: 'Votre code pour confirmer votre adresse InEat',
+    title: 'Confirmez votre nouvelle adresse',
+    body: 'Saisissez ce code dans InEat pour confirmer votre nouvelle adresse e-mail :',
+  },
+  email_verification: {
+    subject: 'Votre code pour activer votre compte InEat',
+    title: 'Bienvenue sur InEat',
+    body: "Saisissez ce code dans l'application pour confirmer votre adresse et activer votre compte :",
+  },
+  password_reset: {
+    subject: 'Votre code pour changer de mot de passe InEat',
+    title: 'Choisissez un nouveau mot de passe',
+    body: "Saisissez ce code dans l'application pour choisir un nouveau mot de passe :",
+  },
+};
+
+export function createCodeEmail(input: CodeEmailInput) {
   const greeting = billingGreeting(input.firstName);
-  const body =
-    'Saisissez ce code dans InEat pour confirmer votre nouvelle adresse e-mail :';
+  const { subject, title, body } = CODE_EMAILS[input.purpose];
   const footer =
-    "Ce code expire dans 15 minutes. Si vous n'avez rien demandé, ignorez cet e-mail : sans ce code, rien ne change.";
+    "Ce code expire dans 15 minutes. Ne le communiquez à personne. Si vous n'avez rien demandé, ignorez cet e-mail : sans ce code, rien ne change.";
 
   return {
-    subject: 'Votre code pour confirmer votre adresse InEat',
+    subject,
     text: `${greeting}\n\n${body} ${input.code}\n\n${footer}`,
     html: `<!doctype html>
 <html lang="fr">
   <body style="margin:0;background:#f6f7f4;color:#1f2933;font-family:Arial,sans-serif">
-    <div style="display:none;max-height:0;overflow:hidden">Confirmez votre nouvelle adresse e-mail.</div>
+    <div style="display:none;max-height:0;overflow:hidden">${title}</div>
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f6f7f4;padding:32px 16px">
       <tr><td align="center">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#ffffff;border-radius:16px;padding:32px">
           <tr><td>
             <p style="margin:0 0 20px;font-size:16px">${escapeHtml(greeting)}</p>
-            <h1 style="margin:0 0 16px;font-size:26px;line-height:1.25">Confirmez votre nouvelle adresse</h1>
+            <h1 style="margin:0 0 16px;font-size:26px;line-height:1.25">${title}</h1>
             <p style="margin:0 0 24px;font-size:16px;line-height:1.6">${body}</p>
             <p style="margin:0 0 24px;font-size:32px;font-weight:700;letter-spacing:8px;color:#2f6b3c">${escapeHtml(input.code)}</p>
             <p style="margin:0;font-size:14px;line-height:1.6;color:#52606d">${footer}</p>

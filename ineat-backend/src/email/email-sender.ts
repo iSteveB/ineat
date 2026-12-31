@@ -21,14 +21,19 @@ import {
   type QuotaEmailInput,
   createAccountDeletedEmail,
   type AccountDeletedEmailInput,
-  createEmailChangeCodeEmail,
+  createCodeEmail,
   createEmailChangedEmail,
-  type EmailChangeCodeInput,
+  type CodeEmailInput,
+  type CodeEmailPurpose,
   createSupportRequestEmail,
   type SupportRequestEmailInput,
 } from './email.templates';
 import { ResendEmailTransport } from './resend-email.transport';
-import { EmailSendResult, EmailTransport } from './email.types';
+import {
+  EmailSendResult,
+  EmailTransport,
+  TransactionalEmailType,
+} from './email.types';
 import {
   parseAllowedEmailRecipients,
   RecipientAllowlistEmailTransport,
@@ -372,17 +377,23 @@ export const sendAccountDeletedEmail = (
   });
 };
 
-export const sendEmailChangeCodeEmail = (
-  input: EmailChangeCodeInput & { to: string },
+const CODE_EMAIL_TYPES: Record<CodeEmailPurpose, TransactionalEmailType> = {
+  email_change: 'email_change_code',
+  email_verification: 'email_verification',
+  password_reset: 'password_reset',
+};
+
+export const sendCodeEmail = (
+  input: CodeEmailInput & { to: string },
   transport: EmailTransport = getDefaultEmailTransport(),
 ): Promise<EmailSendResult> => {
-  const template = createEmailChangeCodeEmail(input);
+  const template = createCodeEmail(input);
   return transport.send({
     to: input.to,
     subject: template.subject,
     html: template.html,
     text: template.text,
-    type: 'email_change_code',
+    type: CODE_EMAIL_TYPES[input.purpose],
     recipientReference: createRecipientReference(input.to),
   });
 };
