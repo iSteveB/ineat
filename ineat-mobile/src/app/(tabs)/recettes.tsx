@@ -233,6 +233,8 @@ export default function RecipesScreen(): ReactElement {
 
       {profile !== null && (
         <RecipeGenerator
+          // Suit le nombre de personnes choisi dans le profil.
+          key={profile.defaultServings}
           profile={profile}
           stockCount={stockCount}
           isGenerating={isGenerating}

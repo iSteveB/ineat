@@ -1,4 +1,6 @@
 import LogOut from 'lucide-react-native/icons/log-out';
+import User from 'lucide-react-native/icons/user';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import { Image, Modal, Pressable, Text, View } from 'react-native';
@@ -7,19 +9,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useProfile } from '@/components/profile-provider';
 import { authClient } from '@/lib/auth-client';
 import { COLORS } from '@/lib/colors';
+import { getInitials } from '@/lib/profile';
 
 const SIGN_OUT_ERROR = 'Déconnexion impossible. Réessayez.';
 
-const getInitials = (name: string): string =>
-  name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word: string): string => word.charAt(0).toUpperCase())
-    .join('');
-
 /** Avatar de l'en-tête, qui ouvre le menu du compte. */
 export function UserMenu(): ReactElement {
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const { profile } = useProfile();
   const { data: session } = authClient.useSession();
@@ -107,6 +103,17 @@ export function UserMenu(): ReactElement {
               </Text>
             </View>
             <Pressable
+              accessibilityRole="link"
+              onPress={(): void => {
+                setIsOpen(false);
+                router.navigate('/profil');
+              }}
+              className="mt-1 h-11 flex-row items-center gap-2 rounded-sm px-2 active:bg-neutral-50"
+            >
+              <User size={16} color={COLORS.neutral900} />
+              <Text className="font-sans text-sm text-neutral-900">Profil</Text>
+            </Pressable>
+            <Pressable
               accessibilityRole="button"
               accessibilityState={{
                 busy: isSigningOut,
@@ -114,7 +121,7 @@ export function UserMenu(): ReactElement {
               }}
               disabled={isSigningOut}
               onPress={(): void => void signOut()}
-              className="mt-1 h-11 flex-row items-center gap-2 rounded-sm px-2 active:bg-neutral-50 disabled:opacity-50"
+              className="h-11 flex-row items-center gap-2 rounded-sm px-2 active:bg-neutral-50 disabled:opacity-50"
             >
               <LogOut size={16} color={COLORS.danger700} />
               <Text className="font-sans text-sm text-danger-700">

@@ -32,6 +32,16 @@ const dateTimeFormat = new Intl.DateTimeFormat('fr-FR', {
 
 const monthFormat = new Intl.DateTimeFormat('fr-FR', { month: 'long' });
 
+// Les mois du backend (« 2026-12 ») commencent à minuit UTC.
+const shortMonthFormat = new Intl.DateTimeFormat('fr-FR', {
+  month: 'short',
+  timeZone: 'UTC',
+});
+const longMonthFormat = new Intl.DateTimeFormat('fr-FR', {
+  month: 'long',
+  timeZone: 'UTC',
+});
+
 const weekdayFormat = new Intl.DateTimeFormat('fr-FR', {
   weekday: 'long',
   day: 'numeric',
@@ -100,6 +110,12 @@ export const formatBudgetMonth = (date: Date): string => {
   const month: string = monthFormat.format(date);
   return `Budget ${/^[ao]/.test(month) ? 'd’' : 'de '}${month}`;
 };
+
+/** Mois « AAAA-MM » en toutes lettres, ou abrégé comme « déc. ». */
+export const formatMonth = (month: string, isShort: boolean): string =>
+  (isShort ? shortMonthFormat : longMonthFormat).format(
+    new Date(`${month}-01T00:00:00.000Z`),
+  );
 
 export const countProducts = (count: number): string =>
   `${count} ${count < 2 ? 'produit' : 'produits'}`;

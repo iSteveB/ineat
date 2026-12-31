@@ -37,7 +37,6 @@ export const MIN_STOCK: Record<RecipeMode, number> = {
   FLEXIBLE: 2,
 };
 
-export const MAX_SERVINGS = 20;
 export const MAX_EXTRA_INGREDIENTS = 5;
 
 /** Proposition de l'IA : renvoyée telle quelle au backend pour la garder. */

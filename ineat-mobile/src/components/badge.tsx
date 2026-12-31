@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 
 import { COLORS } from '@/lib/colors';
 
-type BadgeVariant = 'secondary' | 'success' | 'warning';
+type BadgeVariant = 'default' | 'premium' | 'secondary' | 'success' | 'warning';
 
 interface BadgeProps {
   label: string;
@@ -16,6 +16,16 @@ const VARIANTS: Record<
   BadgeVariant,
   { container: string; text: string; icon: string }
 > = {
+  default: {
+    container: 'bg-neutral-100',
+    text: 'text-neutral-800',
+    icon: COLORS.neutral700,
+  },
+  premium: {
+    container: 'bg-brand-300',
+    text: 'text-neutral-900',
+    icon: COLORS.neutral900,
+  },
   secondary: {
     container: 'bg-accent-50',
     text: 'text-accent-800',

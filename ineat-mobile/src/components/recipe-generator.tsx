@@ -6,15 +6,15 @@ import type { ReactElement } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
-import { QuantityButton } from '@/components/quantity-button';
+import { Stepper } from '@/components/stepper';
 import { WidgetCard } from '@/components/widget-card';
 import { COLORS } from '@/lib/colors';
 import { plural } from '@/lib/format';
+import { MAX_SERVINGS } from '@/lib/profile';
 import type { Profile } from '@/lib/profile';
 import {
   formatServings,
   MAX_EXTRA_INGREDIENTS,
-  MAX_SERVINGS,
   MIN_STOCK,
   RECIPE_TYPE_LABELS,
 } from '@/lib/recipes';
@@ -26,15 +26,6 @@ interface RecipeGeneratorProps {
   stockCount: number | null;
   isGenerating: boolean;
   onGenerate: (request: RecipeRequest) => void;
-}
-
-interface StepperProps {
-  label: string;
-  value: number;
-  valueLabel: string;
-  max: number;
-  isDisabled: boolean;
-  onChange: (value: number) => void;
 }
 
 const TYPES: RecipeType[] = ['STARTER', 'MAIN', 'DESSERT'];
@@ -51,41 +42,6 @@ const MODES: { id: RecipeMode; label: string; hint: string }[] = [
     hint: 'Votre stock + quelques achats.',
   },
 ];
-
-function Stepper({
-  label,
-  value,
-  valueLabel,
-  max,
-  isDisabled,
-  onChange,
-}: StepperProps): ReactElement {
-  return (
-    <View className="gap-1.5">
-      <Text className="font-sans-medium text-sm text-neutral-900">{label}</Text>
-      <View className="flex-row items-center gap-3">
-        <QuantityButton
-          action="decrease"
-          label={`${label} : un de moins`}
-          isDisabled={isDisabled || value <= 1}
-          onPress={(): void => onChange(value - 1)}
-        />
-        <Text
-          accessibilityLiveRegion="polite"
-          className="min-w-28 text-center font-sans-medium text-base text-neutral-900"
-        >
-          {valueLabel}
-        </Text>
-        <QuantityButton
-          action="increase"
-          label={`${label} : un de plus`}
-          isDisabled={isDisabled || value >= max}
-          onPress={(): void => onChange(value + 1)}
-        />
-      </View>
-    </View>
-  );
-}
 
 const getBlockedReason = (
   profile: Profile,
