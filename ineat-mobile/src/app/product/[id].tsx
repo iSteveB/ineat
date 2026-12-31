@@ -48,6 +48,7 @@ import {
 } from '@/lib/stock';
 import type { Expiry, StockItem, StockLot, StockLotChanges } from '@/lib/stock';
 import { useBottomInset } from '@/lib/use-keyboard';
+import { Pill } from '@/components/pill';
 import { KeyboardSpace } from '@/components/keyboard-space';
 
 const NUTRISCORE_LABELS: ReadonlyMap<string, string> = new Map<string, string>([
@@ -74,20 +75,6 @@ const NOVA_LABELS: ReadonlyMap<string, string> = new Map<string, string>([
 ]);
 
 const UNKNOWN_LABEL = 'Information non disponible';
-
-interface PillProps {
-  icon: LucideIcon;
-  label: string;
-}
-
-function Pill({ icon: Icon, label }: PillProps): ReactElement {
-  return (
-    <View className="flex-row items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1">
-      <Icon size={16} color={COLORS.neutral900} />
-      <Text className="font-sans-medium text-sm text-neutral-900">{label}</Text>
-    </View>
-  );
-}
 
 /** Open Food Facts entoure les allergènes de « _ » : ils passent en gras. */
 function Ingredients({ text }: { text: string }): ReactElement {

@@ -16,9 +16,13 @@ const ProfileSchema = z.object({
   email: z.string(),
   avatarUrl: z.string().nullish(),
   primaryGoal: z.enum(PRIMARY_GOALS).nullish().catch(null),
+  defaultServings: z.number().catch(4),
   capabilities: z.object({
     inventoryLimit: z.number(),
     driveImportsRemaining: z.number(),
+    canUseRecipes: z.boolean(),
+    canGenerateAiRecipes: z.boolean(),
+    aiRecipeGenerationRemaining: z.number(),
   }),
 });
 export type Profile = z.infer<typeof ProfileSchema>;

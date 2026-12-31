@@ -19,16 +19,20 @@ interface EditorModalProps {
   isSaving: boolean;
   onClose: () => void;
   onSave: () => void;
+  saveLabel?: string;
+  savingLabel?: string;
   children: ReactNode;
 }
 
-/** Fiche de modification en plein écran, avec « Enregistrer » toujours visible. */
+/** Fiche de modification en plein écran, avec son bouton toujours visible. */
 export function EditorModal({
   title,
   error,
   isSaving,
   onClose,
   onSave,
+  saveLabel = 'Enregistrer',
+  savingLabel = 'Enregistrement…',
   children,
 }: EditorModalProps): ReactElement {
   const insets = useSafeAreaInsets();
@@ -77,7 +81,7 @@ export function EditorModal({
           <View className="gap-3 border-t border-neutral-200 bg-surface px-4 py-3">
             {error !== null && <ErrorNotice message={error} />}
             <Button
-              label={isSaving ? 'Enregistrement…' : 'Enregistrer'}
+              label={isSaving ? savingLabel : saveLabel}
               isBusy={isSaving}
               onPress={onSave}
             />
