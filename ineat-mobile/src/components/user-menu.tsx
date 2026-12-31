@@ -1,6 +1,8 @@
 import LogOut from 'lucide-react-native/icons/log-out';
+import Settings from 'lucide-react-native/icons/settings';
 import User from 'lucide-react-native/icons/user';
 import { useRouter } from 'expo-router';
+import type { Href } from 'expo-router';
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import { Image, Modal, Pressable, Text, View } from 'react-native';
@@ -10,8 +12,7 @@ import { useProfile } from '@/components/profile-provider';
 import { authClient } from '@/lib/auth-client';
 import { COLORS } from '@/lib/colors';
 import { getInitials } from '@/lib/profile';
-
-const SIGN_OUT_ERROR = 'Déconnexion impossible. Réessayez.';
+import { useSignOut } from '@/lib/use-sign-out';
 
 /** Avatar de l'en-tête, qui ouvre le menu du compte. */
 export function UserMenu(): ReactElement {
@@ -20,8 +21,7 @@ export function UserMenu(): ReactElement {
   const { profile } = useProfile();
   const { data: session } = authClient.useSession();
   const [isOpen, setIsOpen] = useState<boolean>(false);
-  const [isSigningOut, setIsSigningOut] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
+  const { isSigningOut, error, clearError, signOut } = useSignOut();
 
   // La session enregistrée suffit en attendant le profil.
   const name: string =
@@ -30,18 +30,9 @@ export function UserMenu(): ReactElement {
       : `${profile.firstName} ${profile.lastName}`.trim();
   const email: string = profile?.email ?? session?.user.email ?? '';
 
-  const signOut = async (): Promise<void> => {
-    setIsSigningOut(true);
-    setError(null);
-    try {
-      const { error: signOutError } = await authClient.signOut();
-      if (signOutError) setError(SIGN_OUT_ERROR);
-      else setIsOpen(false);
-    } catch {
-      setError(SIGN_OUT_ERROR);
-    } finally {
-      setIsSigningOut(false);
-    }
+  const openPage = (href: Href): void => {
+    setIsOpen(false);
+    router.navigate(href);
   };
 
   return (
@@ -51,7 +42,7 @@ export function UserMenu(): ReactElement {
         accessibilityRole="button"
         hitSlop={6}
         onPress={(): void => {
-          setError(null);
+          clearError();
           setIsOpen(true);
         }}
         className="size-8 items-center justify-center overflow-hidden rounded-full bg-neutral-100 active:opacity-60"
@@ -104,14 +95,21 @@ export function UserMenu(): ReactElement {
             </View>
             <Pressable
               accessibilityRole="link"
-              onPress={(): void => {
-                setIsOpen(false);
-                router.navigate('/profil');
-              }}
+              onPress={(): void => openPage('/profil')}
               className="mt-1 h-11 flex-row items-center gap-2 rounded-sm px-2 active:bg-neutral-50"
             >
               <User size={16} color={COLORS.neutral900} />
               <Text className="font-sans text-sm text-neutral-900">Profil</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="link"
+              onPress={(): void => openPage('/parametres')}
+              className="h-11 flex-row items-center gap-2 rounded-sm px-2 active:bg-neutral-50"
+            >
+              <Settings size={16} color={COLORS.neutral900} />
+              <Text className="font-sans text-sm text-neutral-900">
+                Paramètres
+              </Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -120,7 +118,11 @@ export function UserMenu(): ReactElement {
                 disabled: isSigningOut,
               }}
               disabled={isSigningOut}
-              onPress={(): void => void signOut()}
+              onPress={(): void =>
+                void signOut().then((isSignedOut: boolean): void => {
+                  if (isSignedOut) setIsOpen(false);
+                })
+              }
               className="h-11 flex-row items-center gap-2 rounded-sm px-2 active:bg-neutral-50 disabled:opacity-50"
             >
               <LogOut size={16} color={COLORS.danger700} />

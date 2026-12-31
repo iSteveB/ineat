@@ -61,3 +61,35 @@ export const markAsRead = async (notificationId: string): Promise<void> => {
 export const markAllAsRead = async (): Promise<void> => {
   await requestApi('/notifications/read-all', { method: 'PATCH' });
 };
+
+const NotificationPreferencesSchema = z.object({
+  inAppEnabled: z.boolean(),
+  emailEnabled: z.boolean(),
+  pushEnabled: z.boolean(),
+  weeklyDigestEnabled: z.boolean(),
+  dailyDigestEnabled: z.boolean(),
+  expiry: z.boolean(),
+  budget: z.boolean(),
+});
+export type NotificationPreferences = z.infer<
+  typeof NotificationPreferencesSchema
+>;
+
+const PreferencesResponseSchema = z.object({
+  data: NotificationPreferencesSchema,
+});
+
+export const getNotificationPreferences =
+  async (): Promise<NotificationPreferences> =>
+    (await fetchApi(PreferencesResponseSchema, '/notifications/preferences'))
+      .data;
+
+export const updateNotificationPreferences = async (
+  changes: Partial<NotificationPreferences>,
+): Promise<NotificationPreferences> =>
+  (
+    await fetchApi(PreferencesResponseSchema, '/notifications/preferences', {
+      method: 'PATCH',
+      body: JSON.stringify(changes),
+    })
+  ).data;

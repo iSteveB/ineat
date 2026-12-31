@@ -1,15 +1,6 @@
-import Eye from 'lucide-react-native/icons/eye';
-import EyeOff from 'lucide-react-native/icons/eye-off';
 import { useRef, useState } from 'react';
 import type { ReactElement } from 'react';
-import {
-  Image,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Image, ScrollView, Text, TextInput, View } from 'react-native';
 import type { TextInputInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { z } from 'zod';
@@ -17,8 +8,8 @@ import { z } from 'zod';
 import logo from '@/assets/images/logo.png';
 import { Button } from '@/components/button';
 import { ErrorNotice } from '@/components/error-notice';
+import { PasswordInput } from '@/components/password-input';
 import { authClient } from '@/lib/auth-client';
-import { COLORS } from '@/lib/colors';
 import { useBottomInset } from '@/lib/use-keyboard';
 import { KeyboardSpace } from '@/components/keyboard-space';
 
@@ -46,7 +37,6 @@ export default function LoginScreen(): ReactElement {
   const passwordRef = useRef<TextInputInstance>(null);
   const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
-  const [isPasswordVisible, setIsPasswordVisible] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -135,41 +125,16 @@ export default function LoginScreen(): ReactElement {
             <Text className="font-sans-medium text-sm text-neutral-900">
               Mot de passe
             </Text>
-            <View className="flex-row items-center rounded-md border border-neutral-400 bg-surface shadow-xs">
-              <TextInput
-                ref={passwordRef}
-                accessibilityLabel="Mot de passe"
-                autoCapitalize="none"
-                autoComplete="current-password"
-                autoCorrect={false}
-                editable={!isLoading}
-                onChangeText={setPassword}
-                onSubmitEditing={handleSubmit}
-                placeholder="Votre mot de passe"
-                placeholderTextColorClassName="accent-neutral-500"
-                returnKeyType="go"
-                secureTextEntry={!isPasswordVisible}
-                textContentType="password"
-                value={password}
-                className="h-11 flex-1 px-3 font-sans text-base text-neutral-900"
-              />
-              <Pressable
-                accessibilityLabel={
-                  isPasswordVisible
-                    ? 'Masquer le mot de passe'
-                    : 'Afficher le mot de passe'
-                }
-                accessibilityRole="button"
-                onPress={(): void => setIsPasswordVisible(!isPasswordVisible)}
-                className="size-11 items-center justify-center"
-              >
-                {isPasswordVisible ? (
-                  <EyeOff size={20} color={COLORS.neutral600} />
-                ) : (
-                  <Eye size={20} color={COLORS.neutral600} />
-                )}
-              </Pressable>
-            </View>
+            <PasswordInput
+              ref={passwordRef}
+              label="Mot de passe"
+              value={password}
+              isDisabled={isLoading}
+              placeholder="Votre mot de passe"
+              returnKeyType="go"
+              onChangeText={setPassword}
+              onSubmit={(): void => void handleSubmit()}
+            />
           </View>
 
           <Button

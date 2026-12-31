@@ -135,3 +135,6 @@ export const saveKnownInvoices = (
   keys: string[],
 ): Promise<void> =>
   AsyncStorage.setItem(storageKey(userId), JSON.stringify(keys));
+
+export const forgetKnownInvoices = (userId: string): Promise<void> =>
+  AsyncStorage.removeItem(storageKey(userId));

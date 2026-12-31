@@ -3,6 +3,7 @@ import CircleCheck from 'lucide-react-native/icons/circle-check';
 import CreditCard from 'lucide-react-native/icons/credit-card';
 import FileDown from 'lucide-react-native/icons/file-down';
 import ImageIcon from 'lucide-react-native/icons/image';
+import Settings from 'lucide-react-native/icons/settings';
 import Target from 'lucide-react-native/icons/target';
 import Utensils from 'lucide-react-native/icons/utensils';
 import WandSparkles from 'lucide-react-native/icons/wand-sparkles';
@@ -21,6 +22,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackLink } from '@/components/back-link';
 import { Badge } from '@/components/badge';
+import { Button } from '@/components/button';
 import { ErrorNotice } from '@/components/error-notice';
 import { IdentityCard } from '@/components/identity-card';
 import { ProfileRow } from '@/components/profile-row';
@@ -211,7 +213,17 @@ export default function ProfileScreen(): ReactElement {
         />
       }
     >
-      <BackLink label="Retour" />
+      <View className="flex-row items-center justify-between">
+        <BackLink label="Retour" />
+        <Button
+          label="Paramètres"
+          icon={Settings}
+          variant="ghost"
+          isIconOnly
+          onPress={(): void => router.push('/parametres')}
+          className="-mr-3"
+        />
+      </View>
       {error !== null && (
         <ErrorNotice
           message={error}
