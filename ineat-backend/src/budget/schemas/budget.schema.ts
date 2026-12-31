@@ -183,9 +183,15 @@ export function calculateBudgetStats(
   const totalDays = Math.ceil(
     (endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24),
   );
-  const daysElapsed = Math.max(
-    0,
-    Math.ceil((today.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)),
+  // Un mois terminé compte tous ses jours, mais pas ceux écoulés depuis.
+  const daysElapsed = Math.min(
+    totalDays,
+    Math.max(
+      0,
+      Math.ceil(
+        (today.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24),
+      ),
+    ),
   );
   const daysRemaining = Math.max(0, totalDays - daysElapsed);
 
