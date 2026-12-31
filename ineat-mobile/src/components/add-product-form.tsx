@@ -1,3 +1,4 @@
+import ArrowLeft from 'lucide-react-native/icons/arrow-left';
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import {
@@ -23,25 +24,33 @@ import { ProductImage } from '@/components/product-image';
 import { getErrorMessage } from '@/lib/api';
 import { parsePrice, toDay } from '@/lib/format';
 import type { Category } from '@/lib/invoice-review';
-import { UNIT_TYPES } from '@/lib/scan';
-import type { NewStockItem, ScannedProduct, UnitType } from '@/lib/scan';
+import { UNIT_TYPES } from '@/lib/add-product';
+import type { NewStockItem, ProductDraft, UnitType } from '@/lib/add-product';
 import { getUnitLabel, parseQuantity } from '@/lib/stock';
+import { suggestStorage } from '@/lib/storage-locations';
 
-interface ScannedProductFormProps {
-  product: ScannedProduct;
+interface AddProductFormProps {
+  product: ProductDraft;
   categories: Category[];
+  /** Nom proposé quand le produit reste à créer. */
+  initialName?: string;
+  backLabel: string;
+  onBack: () => void;
   /** Rejette la promesse quand l'ajout échoue : l'erreur s'affiche ici. */
   onSubmit: (item: NewStockItem) => Promise<void>;
 }
 
-/** Ce qu'il reste à préciser avant de ranger un produit scanné. */
-export function ScannedProductForm({
+/** Page qui complète un produit trouvé ou à créer, puis l'ajoute au stock. */
+export function AddProductForm({
   product,
   categories,
+  initialName = '',
+  backLabel,
+  onBack,
   onSubmit,
-}: ScannedProductFormProps): ReactElement {
+}: AddProductFormProps): ReactElement {
   const insets = useSafeAreaInsets();
-  const [name, setName] = useState<string>(product.name ?? '');
+  const [name, setName] = useState<string>(product.name ?? initialName);
   const [brand, setBrand] = useState<string>(product.brand ?? '');
   const [category, setCategory] = useState<string | null>(product.category);
   const [quantity, setQuantity] = useState<string>('1');
@@ -108,7 +117,26 @@ export function ScannedProductForm({
 
   return (
     // Cette vue impose sa propre marge basse : celle de l'écran va dedans.
-    <KeyboardAvoidingView behavior="padding" className="flex-1">
+    <KeyboardAvoidingView behavior="padding" className="flex-1 bg-canvas">
+      <View
+        className="flex-row items-center gap-1 border-b border-neutral-200 bg-surface px-2 pb-2"
+        style={{ paddingTop: insets.top + 8 }}
+      >
+        <Button
+          label={backLabel}
+          icon={ArrowLeft}
+          variant="ghost"
+          isIconOnly
+          isDisabled={isSaving}
+          onPress={onBack}
+        />
+        <Text
+          accessibilityRole="header"
+          className="type-h2 flex-1 text-neutral-900"
+        >
+          {product.isKnown ? 'Ajouter au stock' : 'Nouveau produit'}
+        </Text>
+      </View>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerClassName="gap-5 p-4"
@@ -213,7 +241,10 @@ export function ScannedProductForm({
                     label={categoryName}
                     isActive={category === slug}
                     isDisabled={isSaving}
-                    onPress={(): void => setCategory(slug)}
+                    onPress={(): void => {
+                      setCategory(slug);
+                      if (storage === null) setStorage(suggestStorage(slug));
+                    }}
                   />
                 ),
               )}

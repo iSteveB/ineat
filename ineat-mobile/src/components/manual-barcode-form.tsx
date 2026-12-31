@@ -9,7 +9,7 @@ import { Button } from '@/components/button';
 import { ErrorNotice } from '@/components/error-notice';
 import { Field, INPUT_CLASS_NAME } from '@/components/form-fields';
 import { COLORS } from '@/lib/colors';
-import { getBarcodeError } from '@/lib/scan';
+import { getBarcodeError } from '@/lib/add-product';
 
 interface ManualBarcodeFormProps {
   initialBarcode: string;

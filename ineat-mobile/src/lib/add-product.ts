@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { fetchApi } from '@/lib/api';
-import { toStorageLabel } from '@/lib/storage-locations';
+import { suggestStorage, toStorageLabel } from '@/lib/storage-locations';
 
 /** Un produit absent de notre base est cherché en ligne, ce qui est plus long. */
 const LOOKUP_TIMEOUT_MS = 30_000;
@@ -9,8 +9,10 @@ const LOOKUP_TIMEOUT_MS = 30_000;
 export const UNIT_TYPES = ['UNIT', 'KG', 'G', 'L', 'ML'] as const;
 export type UnitType = (typeof UNIT_TYPES)[number];
 
-const ScannedProductSchema = z.object({
-  barcode: z.string(),
+const ProductDraftSchema = z.object({
+  /** Connu seulement quand le produit vient de la recherche par nom. */
+  id: z.string().nullable().default(null),
+  barcode: z.string().nullable(),
   /** Le produit a déjà sa fiche : nom, unité et catégorie sont fixés. */
   isKnown: z.boolean(),
   name: z.string().nullable(),
@@ -25,14 +27,14 @@ const ScannedProductSchema = z.object({
   ingredients: z.string().nullable(),
   nutrients: z.record(z.number()).nullable(),
 });
-export type ScannedProduct = z.infer<typeof ScannedProductSchema>;
+export type ProductDraft = z.infer<typeof ProductDraftSchema>;
 
 /** `null` quand le code-barres est inconnu. */
 export const findProductByBarcode = async (
   barcode: string,
-): Promise<ScannedProduct | null> => {
+): Promise<ProductDraft | null> => {
   const { product } = await fetchApi(
-    z.object({ product: ScannedProductSchema.nullable() }),
+    z.object({ product: ProductDraftSchema.nullable() }),
     `/products/barcode/${barcode}`,
     undefined,
     LOOKUP_TIMEOUT_MS,
@@ -41,7 +43,8 @@ export const findProductByBarcode = async (
 };
 
 /** Fiche à remplir pour un produit que personne n'a encore ajouté. */
-export const createBlankProduct = (barcode: string): ScannedProduct => ({
+export const createBlankProduct = (barcode: string | null): ProductDraft => ({
+  id: null,
   barcode,
   isKnown: false,
   name: null,
@@ -55,6 +58,40 @@ export const createBlankProduct = (barcode: string): ScannedProduct => ({
   novascore: null,
   ingredients: null,
   nutrients: null,
+});
+
+const SEARCH_LIMIT = 50;
+
+const FoundProductSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  brand: z.string().nullish(),
+  barcode: z.string().nullish(),
+  imageUrl: z.string().nullish(),
+  unitType: z.enum(UNIT_TYPES),
+  nutriscore: z.string().nullish(),
+  category: z.object({ slug: z.string(), name: z.string() }),
+});
+export type FoundProduct = z.infer<typeof FoundProductSchema>;
+
+/** Produits déjà connus d'InEat, les plus proches de la recherche d'abord. */
+export const searchProducts = (query: string): Promise<FoundProduct[]> =>
+  fetchApi(
+    z.array(FoundProductSchema),
+    `/products/search?q=${encodeURIComponent(query)}&limit=${SEARCH_LIMIT}`,
+  );
+
+export const toProductDraft = (product: FoundProduct): ProductDraft => ({
+  ...createBlankProduct(product.barcode ?? null),
+  id: product.id,
+  isKnown: true,
+  name: product.name,
+  brand: product.brand ?? null,
+  imageUrl: product.imageUrl ?? null,
+  unitType: product.unitType,
+  category: product.category.slug,
+  storageLocation: suggestStorage(product.category.slug),
+  nutriscore: product.nutriscore ?? null,
 });
 
 /** Le dernier chiffre d'un code-barres se calcule à partir des autres. */
@@ -110,33 +147,49 @@ const AddedItemSchema = z.object({
 });
 
 /** Retire les champs vides, que le backend refuse. */
-const withoutEmpty = <Value>(
-  values: Record<string, Value>,
-): Record<string, Value> =>
+const withoutEmpty = (values: object): Record<string, unknown> =>
   Object.fromEntries(
     Object.entries(values).filter(
-      ([, value]: [string, Value]): boolean => value !== null && value !== '',
+      ([, value]: [string, unknown]): boolean => value !== null && value !== '',
     ),
   );
 
-export const addScannedProduct = async (
-  product: ScannedProduct,
+export const addProduct = async (
+  product: ProductDraft,
   item: NewStockItem,
 ): Promise<AddedItem> => {
-  const { data } = await fetchApi(AddedItemSchema, '/inventory/products', {
+  const { quantity, purchaseDate, expiryDate, purchasePrice } = item;
+  const { storageLocation, notes } = item;
+  const [path, values] =
+    product.id === null
+      ? [
+          '/inventory/products',
+          {
+            ...item,
+            barcode: product.barcode,
+            imageUrl: product.imageUrl,
+            nutriscore: product.nutriscore,
+            ecoscore: product.ecoscore,
+            novascore: product.novascore,
+            ingredients: product.ingredients,
+            nutrients: product.nutrients,
+          },
+        ]
+      : [
+          '/inventory/products/quick-add',
+          {
+            productId: product.id,
+            quantity,
+            purchaseDate,
+            expiryDate,
+            purchasePrice,
+            storageLocation,
+            notes,
+          },
+        ];
+  const { data } = await fetchApi(AddedItemSchema, path, {
     method: 'POST',
-    body: JSON.stringify(
-      withoutEmpty({
-        ...item,
-        barcode: product.barcode,
-        imageUrl: product.imageUrl,
-        nutriscore: product.nutriscore,
-        ecoscore: product.ecoscore,
-        novascore: product.novascore,
-        ingredients: product.ingredients,
-        nutrients: product.nutrients,
-      }),
-    ),
+    body: JSON.stringify(withoutEmpty(values)),
   });
   return {
     name: data.item.name,

@@ -1,14 +1,11 @@
 import { useRouter } from 'expo-router';
-import ArrowLeft from 'lucide-react-native/icons/arrow-left';
-import CircleCheck from 'lucide-react-native/icons/circle-check';
 import ExternalLink from 'lucide-react-native/icons/external-link';
 import Plus from 'lucide-react-native/icons/plus';
 import ScanLine from 'lucide-react-native/icons/scan-line';
 import TriangleAlert from 'lucide-react-native/icons/triangle-alert';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import {
-  BackHandler,
   KeyboardAvoidingView,
   Linking,
   Pressable,
@@ -19,21 +16,22 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AddProductForm } from '@/components/add-product-form';
+import { AddedProductCard } from '@/components/added-product-card';
 import { BarcodeCamera } from '@/components/barcode-camera';
 import { Button } from '@/components/button';
 import { ManualBarcodeForm } from '@/components/manual-barcode-form';
-import { ScannedProductForm } from '@/components/scanned-product-form';
 import { getErrorMessage } from '@/lib/api';
 import { COLORS } from '@/lib/colors';
-import { formatFullDate } from '@/lib/format';
 import { listCategories } from '@/lib/invoice-review';
 import type { Category } from '@/lib/invoice-review';
 import {
-  addScannedProduct,
+  addProduct,
   createBlankProduct,
   findProductByBarcode,
-} from '@/lib/scan';
-import type { AddedItem, NewStockItem, ScannedProduct } from '@/lib/scan';
+} from '@/lib/add-product';
+import type { AddedItem, NewStockItem, ProductDraft } from '@/lib/add-product';
+import { useAndroidBack } from '@/lib/use-android-back';
 
 const CONTRIBUTE_URL = 'https://fr.openfoodfacts.org/contribuer';
 
@@ -41,7 +39,7 @@ type Step =
   | { name: 'camera' }
   | { name: 'manual' }
   | { name: 'unknown'; barcode: string }
-  | { name: 'form'; product: ScannedProduct }
+  | { name: 'form'; product: ProductDraft }
   | { name: 'added'; item: AddedItem };
 
 export default function ScannerScreen(): ReactElement {
@@ -104,22 +102,10 @@ export default function ScannerScreen(): ReactElement {
   };
 
   // Le bouton retour d'Android ramène d'abord au scan.
-  const canGoBackToScan: boolean =
-    step.name === 'manual' || step.name === 'unknown' || step.name === 'form';
-  useEffect((): (() => void) | undefined => {
-    if (!canGoBackToScan) return undefined;
-    const subscription = BackHandler.addEventListener(
-      'hardwareBackPress',
-      (): boolean => {
-        searchIdRef.current += 1;
-        setIsSearching(false);
-        setError(null);
-        setStep({ name: 'camera' });
-        return true;
-      },
-    );
-    return (): void => subscription.remove();
-  }, [canGoBackToScan]);
+  useAndroidBack(
+    step.name === 'manual' || step.name === 'unknown' || step.name === 'form',
+    scanAgain,
+  );
 
   if (step.name === 'camera') {
     return (
@@ -137,34 +123,16 @@ export default function ScannerScreen(): ReactElement {
   if (step.name === 'form') {
     const { product } = step;
     return (
-      <View className="flex-1 bg-canvas" style={{ paddingTop: insets.top }}>
-        <View className="flex-row items-center gap-1 border-b border-neutral-200 bg-surface px-2 py-2">
-          <Button
-            label="Revenir au scan"
-            icon={ArrowLeft}
-            variant="ghost"
-            isIconOnly
-            onPress={scanAgain}
-          />
-          <Text
-            accessibilityRole="header"
-            className="type-h2 flex-1 text-neutral-900"
-          >
-            {product.isKnown ? 'Ajouter au stock' : 'Nouveau produit'}
-          </Text>
-        </View>
-        <ScannedProductForm
-          key={product.barcode}
-          product={product}
-          categories={categories}
-          onSubmit={async (item: NewStockItem): Promise<void> =>
-            goTo({
-              name: 'added',
-              item: await addScannedProduct(product, item),
-            })
-          }
-        />
-      </View>
+      <AddProductForm
+        key={product.barcode}
+        product={product}
+        categories={categories}
+        backLabel="Revenir au scan"
+        onBack={scanAgain}
+        onSubmit={async (item: NewStockItem): Promise<void> =>
+          goTo({ name: 'added', item: await addProduct(product, item) })
+        }
+      />
     );
   }
 
@@ -251,39 +219,12 @@ export default function ScannerScreen(): ReactElement {
         )}
 
         {step.name === 'added' && (
-          <View className="card gap-5 p-6">
-            <View className="items-center gap-2">
-              <View className="mb-2 size-14 items-center justify-center rounded-lg bg-accent-50">
-                <CircleCheck size={28} color={COLORS.accent700} />
-              </View>
-              <Text
-                accessibilityRole="header"
-                className="type-h2 text-center text-neutral-900"
-              >
-                Produit ajouté !
-              </Text>
-              <Text className="text-center font-sans text-base text-neutral-700">
-                {`${step.item.name} a rejoint votre stock.`}
-              </Text>
-              {step.item.expiryDate !== null && (
-                <Text className="text-center font-sans text-sm text-neutral-600">
-                  {`Péremption${step.item.isExpiryEstimated ? ' estimée' : ''} : ${formatFullDate(step.item.expiryDate)}`}
-                </Text>
-              )}
-            </View>
-            <View className="gap-2">
-              <Button
-                label="Scanner un autre produit"
-                icon={ScanLine}
-                onPress={scanAgain}
-              />
-              <Button
-                label="Voir mon stock"
-                variant="secondary"
-                onPress={(): void => router.dismissTo('/stock')}
-              />
-            </View>
-          </View>
+          <AddedProductCard
+            item={step.item}
+            nextLabel="Scanner un autre produit"
+            nextIcon={ScanLine}
+            onNext={scanAgain}
+          />
         )}
       </ScrollView>
     </KeyboardAvoidingView>

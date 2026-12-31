@@ -23,7 +23,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/button';
 import { ErrorNotice } from '@/components/error-notice';
 import { COLORS } from '@/lib/colors';
-import { getBarcodeError } from '@/lib/scan';
+import { getBarcodeError } from '@/lib/add-product';
 
 interface BarcodeCameraProps {
   isSearching: boolean;

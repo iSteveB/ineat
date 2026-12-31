@@ -28,3 +28,20 @@ export const toStorageLabel = (value: string): string => {
     .replace(/[\u0300-\u036f]/g, '');
   return LEGACY_LOCATIONS.get(key) ?? value;
 };
+
+const STORAGE_BY_CATEGORY: ReadonlyMap<string, string> = new Map<
+  string,
+  string
+>([
+  ['viandes-et-poissons', 'Réfrigérateur'],
+  ['produits-laitiers', 'Réfrigérateur'],
+  ['surgeles', 'Congélateur'],
+  ['fruits-et-legumes', 'Fruits et légumes'],
+  ['boissons', 'Placard'],
+  ['epicerie-salee', 'Placard'],
+  ['epicerie-sucree', 'Placard'],
+]);
+
+/** Rangement habituel d'une catégorie, que l'utilisateur peut changer. */
+export const suggestStorage = (categorySlug: string): string | null =>
+  STORAGE_BY_CATEGORY.get(categorySlug) ?? null;

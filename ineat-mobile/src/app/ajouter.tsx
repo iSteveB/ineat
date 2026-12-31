@@ -79,6 +79,7 @@ export default function AddProductScreen(): ReactElement {
           icon={PencilLine}
           title="Rechercher ou saisir un produit"
           description="Recherchez un produit par son nom ou saisissez ses informations."
+          onPress={(): void => router.push('/recherche')}
         />
       </View>
     </ScrollView>
