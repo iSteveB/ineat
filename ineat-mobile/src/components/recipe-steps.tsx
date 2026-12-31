@@ -12,15 +12,10 @@ export function RecipeSteps({ steps }: { steps: string[] }): ReactElement {
           accessibilityLabel={`Étape ${index + 1} : ${step}`}
           className="flex-row gap-3"
         >
-          <View className="size-7 items-center justify-center rounded-full bg-accent-600">
-            <Text
-              allowFontScaling={false}
-              className="font-sans-semibold text-sm text-surface"
-            >
-              {index + 1}
-            </Text>
-          </View>
-          <Text className="flex-1 pt-0.5 font-sans text-base text-neutral-700">
+          <Text className="min-w-5 font-sans-medium text-base text-neutral-500">
+            {index + 1}
+          </Text>
+          <Text className="flex-1 font-sans text-base text-neutral-900">
             {step}
           </Text>
         </View>
