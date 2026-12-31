@@ -8,13 +8,10 @@ import { ErrorNotice } from '@/components/error-notice';
 import { Field, INPUT_CLASS_NAME } from '@/components/form-fields';
 import { SuccessNotice } from '@/components/success-notice';
 import { WidgetCard } from '@/components/widget-card';
-import {
-  confirmEmailChange,
-  EMAIL_CODE_LENGTH,
-  requestEmailChange,
-} from '@/lib/account';
+import { confirmEmailChange, requestEmailChange } from '@/lib/account';
 import type { EmailChangeStatus } from '@/lib/account';
 import { getErrorMessage } from '@/lib/api';
+import { CODE_LENGTH } from '@/lib/auth';
 
 type Step = 'IDLE' | 'EDITING' | 'CODE';
 type Action = 'SEND' | 'RESEND' | 'CONFIRM';
@@ -151,7 +148,7 @@ export function EmailCard({ email, onChanged }: EmailCardProps): ReactElement {
                 editable={!isBusy}
                 inputMode="numeric"
                 onChangeText={(text: string): void =>
-                  setCode(text.replace(/\D/g, '').slice(0, EMAIL_CODE_LENGTH))
+                  setCode(text.replace(/\D/g, '').slice(0, CODE_LENGTH))
                 }
                 textContentType="oneTimeCode"
                 value={code}
@@ -196,7 +193,7 @@ export function EmailCard({ email, onChanged }: EmailCardProps): ReactElement {
                 action === 'CONFIRM' ? 'Vérification…' : 'Confirmer l’adresse'
               }
               isBusy={action === 'CONFIRM'}
-              isDisabled={isBusy || code.length !== EMAIL_CODE_LENGTH}
+              isDisabled={isBusy || code.length !== CODE_LENGTH}
               onPress={(): void => void confirm()}
             />
             <Button

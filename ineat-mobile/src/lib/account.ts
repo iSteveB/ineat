@@ -2,8 +2,6 @@ import { z } from 'zod';
 
 import { fetchApi, requestApi } from '@/lib/api';
 
-export const MIN_PASSWORD_LENGTH = 8;
-
 /** Phrase attendue telle quelle par le backend. */
 export const DELETE_CONFIRMATION = 'SUPPRIMER DÉFINITIVEMENT MON COMPTE';
 
@@ -42,8 +40,6 @@ export const deleteAccount = async (): Promise<void> => {
     DELETE_TIMEOUT_MS,
   );
 };
-
-export const EMAIL_CODE_LENGTH = 6;
 
 /** `UPDATED` : l'adresse est changée. `CODE_SENT` : il reste un code à saisir. */
 const EmailChangeResponseSchema = z.object({

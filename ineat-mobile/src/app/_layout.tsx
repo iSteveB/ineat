@@ -71,6 +71,9 @@ export default function RootLayout(): ReactElement | null {
         </Stack.Protected>
         <Stack.Protected guard={!isSignedIn}>
           <Stack.Screen name="login" />
+          <Stack.Screen name="inscription" />
+          <Stack.Screen name="mot-de-passe-oublie" />
+          <Stack.Screen name="verification" />
         </Stack.Protected>
       </Stack>
     </ProfileProvider>

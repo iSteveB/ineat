@@ -14,8 +14,9 @@ import { Field } from '@/components/form-fields';
 import { KeyboardSpace } from '@/components/keyboard-space';
 import { PasswordInput } from '@/components/password-input';
 import { SuccessNotice } from '@/components/success-notice';
-import { MIN_PASSWORD_LENGTH, updatePassword } from '@/lib/account';
+import { updatePassword } from '@/lib/account';
 import { getErrorMessage } from '@/lib/api';
+import { MIN_PASSWORD_LENGTH } from '@/lib/auth';
 import { COLORS } from '@/lib/colors';
 import { useBottomInset } from '@/lib/use-keyboard';
 

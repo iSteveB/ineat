@@ -1,149 +1,111 @@
+import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import type { ReactElement } from 'react';
-import { Image, ScrollView, Text, TextInput, View } from 'react-native';
 import type { TextInputInstance } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { z } from 'zod';
 
-import logo from '@/assets/images/logo.png';
+import { AuthField, AuthInput } from '@/components/auth-field';
+import { AuthPage } from '@/components/auth-page';
 import { Button } from '@/components/button';
-import { ErrorNotice } from '@/components/error-notice';
 import { PasswordInput } from '@/components/password-input';
-import { authClient } from '@/lib/auth-client';
-import { useBottomInset } from '@/lib/use-keyboard';
-import { KeyboardSpace } from '@/components/keyboard-space';
+import { TextLink } from '@/components/text-link';
+import {
+  EmailSchema,
+  getAuthErrorMessage,
+  isEmailUnverified,
+  signIn,
+} from '@/lib/auth';
 
 const LoginCredentialsSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .email('Indiquez une adresse e-mail valide, par exemple prenom@exemple.fr'),
+  email: EmailSchema,
   password: z.string().min(1, 'Indiquez votre mot de passe'),
 });
 
-const ERROR_MESSAGES: Record<string, string> = {
-  INVALID_EMAIL_OR_PASSWORD: 'Adresse e-mail ou mot de passe incorrect',
-  EMAIL_NOT_VERIFIED:
-    'Confirmez votre adresse e-mail pour continuer : le lien vous attend dans votre boîte mail.',
-};
-const DEFAULT_ERROR = 'Connexion impossible. Réessayez dans un instant.';
-const NETWORK_ERROR =
-  'Impossible de joindre InEat. Vérifiez votre connexion internet.';
-
 export default function LoginScreen(): ReactElement {
-  const insets = useSafeAreaInsets();
-  const bottomInset: number = useBottomInset();
+  const router = useRouter();
   const passwordRef = useRef<TextInputInstance>(null);
   const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = async (): Promise<void> => {
+  const submit = async (): Promise<void> => {
     if (isLoading) return;
 
     const credentials = LoginCredentialsSchema.safeParse({ email, password });
     if (!credentials.success) {
-      setError(credentials.error.issues[0]?.message ?? DEFAULT_ERROR);
+      setError(credentials.error.issues[0]?.message ?? 'Vérifiez vos réponses');
       return;
     }
 
     setError(null);
     setIsLoading(true);
     try {
-      // En cas de succès, la session change et l'app ouvre l'accueil.
-      const { error: signInError } = await authClient.signIn.email(
-        credentials.data,
-      );
-      if (signInError) {
-        setError(ERROR_MESSAGES[signInError.code ?? ''] ?? DEFAULT_ERROR);
+      await signIn(credentials.data.email, credentials.data.password);
+    } catch (signInError) {
+      if (isEmailUnverified(signInError)) {
+        router.push({
+          pathname: '/verification',
+          params: { email: credentials.data.email },
+        });
+      } else {
+        setError(getAuthErrorMessage(signInError));
       }
-    } catch {
-      setError(NETWORK_ERROR);
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <KeyboardSpace>
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerClassName="grow justify-center gap-8 px-4"
-        contentContainerStyle={{
-          paddingTop: insets.top + 24,
-          paddingBottom: bottomInset + 24,
-        }}
-      >
-        <Image
-          source={logo}
-          accessibilityIgnoresInvertColors
-          accessibilityLabel="InEat"
-          className="h-[48px] w-[103px] self-center"
+    <AuthPage
+      title="Connexion"
+      description="Retrouvez votre stock et vos dates de péremption."
+      error={error}
+      footer={{
+        question: 'Pas encore de compte ?',
+        label: 'Créer un compte',
+        onPress: (): void => router.push('/inscription'),
+      }}
+    >
+      <AuthField label="Adresse e-mail">
+        <AuthInput
+          label="Adresse e-mail"
+          autoComplete="email"
+          inputMode="email"
+          isDisabled={isLoading}
+          onChangeText={setEmail}
+          onSubmitEditing={(): void => passwordRef.current?.focus()}
+          placeholder="prenom@exemple.fr"
+          returnKeyType="next"
+          textContentType="username"
+          value={email}
         />
-
-        <View className="card gap-4 p-6">
-          <View>
-            <Text
-              accessibilityRole="header"
-              className="type-h1 text-neutral-900"
-            >
-              Connexion
-            </Text>
-            <Text className="font-sans text-sm text-neutral-600">
-              Retrouvez votre stock et vos dates de péremption.
-            </Text>
-          </View>
-
-          {error !== null && <ErrorNotice message={error} />}
-
-          <View className="gap-2">
-            <Text className="font-sans-medium text-sm text-neutral-900">
-              Adresse e-mail
-            </Text>
-            <TextInput
-              accessibilityLabel="Adresse e-mail"
-              autoCapitalize="none"
-              autoComplete="email"
-              autoCorrect={false}
-              editable={!isLoading}
-              inputMode="email"
-              onChangeText={setEmail}
-              onSubmitEditing={(): void => passwordRef.current?.focus()}
-              placeholder="prenom@exemple.fr"
-              placeholderTextColorClassName="accent-neutral-500"
-              returnKeyType="next"
-              submitBehavior="submit"
-              textContentType="username"
-              value={email}
-              className="h-11 rounded-md border border-neutral-400 bg-surface px-3 shadow-xs font-sans text-base text-neutral-900 focus:border-accent-700"
-            />
-          </View>
-
-          <View className="gap-2">
-            <Text className="font-sans-medium text-sm text-neutral-900">
-              Mot de passe
-            </Text>
-            <PasswordInput
-              ref={passwordRef}
-              label="Mot de passe"
-              value={password}
-              isDisabled={isLoading}
-              placeholder="Votre mot de passe"
-              returnKeyType="go"
-              onChangeText={setPassword}
-              onSubmit={(): void => void handleSubmit()}
-            />
-          </View>
-
-          <Button
-            label={isLoading ? 'Connexion…' : 'Se connecter'}
-            isBusy={isLoading}
-            onPress={(): void => void handleSubmit()}
+      </AuthField>
+      <AuthField
+        label="Mot de passe"
+        action={
+          <TextLink
+            label="Mot de passe oublié ?"
+            onPress={(): void => router.push('/mot-de-passe-oublie')}
           />
-        </View>
-      </ScrollView>
-    </KeyboardSpace>
+        }
+      >
+        <PasswordInput
+          ref={passwordRef}
+          label="Mot de passe"
+          value={password}
+          isDisabled={isLoading}
+          placeholder="Votre mot de passe"
+          returnKeyType="go"
+          onChangeText={setPassword}
+          onSubmit={(): void => void submit()}
+        />
+      </AuthField>
+      <Button
+        label={isLoading ? 'Connexion…' : 'Se connecter'}
+        isBusy={isLoading}
+        onPress={(): void => void submit()}
+      />
+    </AuthPage>
   );
 }
