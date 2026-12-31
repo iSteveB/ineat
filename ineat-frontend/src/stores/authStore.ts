@@ -44,7 +44,6 @@ interface AuthState {
 	updatePersonalInfo: (data: {
 		firstName: string;
 		lastName: string;
-		email: string;
 		defaultServings?: number;
 		primaryGoal?: PrimaryGoal | null;
 	}) => Promise<void>;
@@ -275,7 +274,6 @@ export const useAuthStore = create<AuthState>()(
 			updatePersonalInfo: async (data: {
 				firstName: string;
 				lastName: string;
-				email: string;
 				defaultServings?: number;
 				primaryGoal?: PrimaryGoal | null;
 			}) => {

@@ -18,14 +18,13 @@ import {
   Save,
   Loader2,
   Edit3,
-  AlertCircle,
   Camera,
 } from "lucide-react";
 import { useState, useEffect } from "react";
-import { cn } from "@/lib/utils";
 import { useUpdateProfile } from "@/hooks/useUpdateProfile";
 import { toast } from "sonner";
 import { AvatarUploadModal } from "@/features/profile/AvatarUploadModal";
+import { EmailChangeCard } from "@/features/profile/EmailChangeCard";
 import { getInitials } from "@/utils/ui-utils";
 
 const PersonalInfoPage = () => {
@@ -40,8 +39,6 @@ const PersonalInfoPage = () => {
   const [personalInfo, setPersonalInfo] = useState({
     firstName: "",
     lastName: "",
-    email: "",
-    emailConfirmation: "",
     defaultServings: user?.defaultServings ?? 4,
     primaryGoal: user?.primaryGoal ?? null,
   });
@@ -51,8 +48,6 @@ const PersonalInfoPage = () => {
       setPersonalInfo({
         firstName: user.firstName || "",
         lastName: user.lastName || "",
-        email: user.email || "",
-        emailConfirmation: "",
         defaultServings: user.defaultServings ?? 4,
         primaryGoal: user.primaryGoal ?? null,
       });
@@ -60,7 +55,6 @@ const PersonalInfoPage = () => {
   }, [user]);
 
   const [isEditing, setIsEditing] = useState(false);
-  const [emailError, setEmailError] = useState("");
   const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
 
   // Afficher un toast de succès quand la mise à jour réussit
@@ -82,36 +76,13 @@ const PersonalInfoPage = () => {
     setIsEditing(true);
     const { name, value } = e.target;
     setPersonalInfo((prev) => ({ ...prev, [name]: value }));
-
-    // Clear email error when user types
-    if (name === "email" || name === "emailConfirmation") {
-      setEmailError("");
-    }
-  };
-
-  const validateEmails = (): boolean => {
-    if (personalInfo.email === user?.email) {
-      setEmailError("");
-      return true;
-    }
-    if (personalInfo.email !== personalInfo.emailConfirmation) {
-      setEmailError("Les deux adresses e-mail sont différentes");
-      return false;
-    }
-    setEmailError("");
-    return true;
   };
 
   const handlePersonalSubmit = async () => {
-    if (!validateEmails()) {
-      return;
-    }
-
     try {
       await updateProfile({
         firstName: personalInfo.firstName,
         lastName: personalInfo.lastName,
-        email: personalInfo.email,
         defaultServings: personalInfo.defaultServings,
         primaryGoal: personalInfo.primaryGoal as PrimaryGoal | null,
       });
@@ -124,10 +95,6 @@ const PersonalInfoPage = () => {
   const handleAvatarClick = () => {
     setIsAvatarModalOpen(true);
   };
-
-  const emailChanged = personalInfo.email !== user?.email;
-  const emailsMatch = personalInfo.email === personalInfo.emailConfirmation;
-  const showEmailError = Boolean(emailError && emailChanged);
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-4 sm:px-6 lg:py-6">
@@ -195,6 +162,8 @@ const PersonalInfoPage = () => {
           </CardContent>
         </Card>
 
+        <EmailChangeCard />
+
         {/* ===== FORMULAIRE D'INFORMATIONS PERSONNELLES ===== */}
         <Card className="border border-neutral-200 shadow-sm">
           <CardHeader>
@@ -231,67 +200,6 @@ const PersonalInfoPage = () => {
                     className="bg-neutral-50 border-neutral-200 focus:ring-accent-600/20 focus:border-accent-700"
                   />
                 </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="email">Adresse e-mail</Label>
-                <Input
-                  id="email"
-                  name="email"
-                  type="email"
-                  value={personalInfo.email}
-                  onChange={handlePersonalChange}
-                  required
-                  className={cn(
- "bg-neutral-50 border-neutral-200 focus:ring-accent-600/20 focus:border-accent-700",
-                    showEmailError &&
- "border-danger-600 focus:ring-danger-600/20 focus:border-danger-600",
-                  )}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="emailConfirmation">Confirmer l’adresse e-mail</Label>
-                <Input
-                  id="emailConfirmation"
-                  name="emailConfirmation"
-                  type="email"
-                  value={personalInfo.emailConfirmation}
-                  onChange={handlePersonalChange}
-                  required={emailChanged}
-                  className={cn(
- "bg-neutral-50 border-neutral-200 focus:ring-accent-600/20 focus:border-accent-700",
-                    showEmailError &&
- "border-danger-600 focus:ring-danger-600/20 focus:border-danger-600",
-                  )}
-                />
-                {showEmailError && (
-                  <div className="flex items-center gap-2 text-sm text-danger-700 mt-1">
-                    <AlertCircle className="size-4" />
-                    <span>{emailError}</span>
-                  </div>
-                )}
-                {!showEmailError &&
-                  emailChanged &&
-                  personalInfo.emailConfirmation.length > 0 &&
-                  emailsMatch && (
-                    <div className="flex items-center gap-2 text-sm text-accent-700 mt-1">
-                      <svg
-                        className="size-4"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M5 13l4 4L19 7"
-                        />
-                      </svg>
-                      <span>Les deux adresses sont identiques</span>
-                    </div>
-                  )}
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">

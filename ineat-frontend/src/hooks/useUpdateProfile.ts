@@ -5,7 +5,6 @@ import { PrimaryGoal } from '@/schemas';
 interface UpdateProfileData {
   firstName: string;
   lastName: string;
-  email: string;
   defaultServings?: number;
   primaryGoal?: PrimaryGoal | null;
 }
@@ -29,7 +28,6 @@ interface UseUpdateProfileReturn {
  *     await updateProfile({
  *       firstName: 'John',
  *       lastName: 'Doe',
- *       email: 'john@example.com',
  *       defaultServings: 4
  *     });
  *     // Success!

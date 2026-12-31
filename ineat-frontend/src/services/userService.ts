@@ -5,7 +5,6 @@ import { PrimaryGoal } from '@/schemas';
 interface UpdatePersonalInfoRequest {
 	firstName?: string;
 	lastName?: string;
-	email?: string;
 	defaultServings?: number;
 	primaryGoal?: PrimaryGoal | null;
 	completeProfileOnboarding?: boolean;
@@ -56,6 +55,14 @@ interface ApiMessageResponse {
 	message?: string;
 }
 
+/** `UPDATED` : l'adresse est changée. `CODE_SENT` : il reste un code à saisir. */
+export type EmailChangeStatus = 'CODE_SENT' | 'UPDATED';
+
+interface EmailChangeResult {
+	status: EmailChangeStatus;
+	email: string;
+}
+
 export interface ProfileInsights {
 	recipes: {
 		saved: number;
@@ -84,6 +91,28 @@ export const userService = {
 		const response = await apiClient.patch<ApiResponse<UserResponse>>(
 			'/user/profile',
 			data,
+		);
+		return response.data;
+	},
+
+	/**
+	 * Envoie un code à la nouvelle adresse e-mail
+	 */
+	requestEmailChange: async (email: string): Promise<EmailChangeResult> => {
+		const response = await apiClient.post<ApiResponse<EmailChangeResult>>(
+			'/user/email-change',
+			{ email },
+		);
+		return response.data;
+	},
+
+	/**
+	 * Confirme la nouvelle adresse e-mail avec le code reçu
+	 */
+	confirmEmailChange: async (code: string): Promise<EmailChangeResult> => {
+		const response = await apiClient.post<ApiResponse<EmailChangeResult>>(
+			'/user/email-change/confirm',
+			{ code },
 		);
 		return response.data;
 	},
