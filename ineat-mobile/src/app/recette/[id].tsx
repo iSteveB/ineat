@@ -16,6 +16,7 @@ import { ErrorNotice } from '@/components/error-notice';
 import { FavoriteRecipeButton } from '@/components/favorite-recipe-button';
 import { Pill } from '@/components/pill';
 import { RecipeCompletion } from '@/components/recipe-completion';
+import { RecipeIngredients } from '@/components/recipe-ingredients';
 import { RecipePhoto } from '@/components/recipe-photo';
 import { RecipeSteps } from '@/components/recipe-steps';
 import { SuccessNotice } from '@/components/success-notice';
@@ -32,24 +33,7 @@ import {
   RECIPE_TYPE_LABELS,
   setRecipeFavorite,
 } from '@/lib/recipes';
-import type {
-  IngredientSource,
-  RecipeIngredient,
-  SavedRecipe,
-  UsedItem,
-} from '@/lib/recipes';
-import { formatNumber } from '@/lib/stock';
-
-const GROUPS: { source: IngredientSource; title: string }[] = [
-  { source: 'INVENTORY', title: 'Dans votre stock' },
-  { source: 'BASIC', title: 'Basiques' },
-  { source: 'MISSING', title: 'À acheter' },
-];
-
-const formatAmount = ({ quantity, unit }: RecipeIngredient): string =>
-  [quantity ? formatNumber(quantity) : '', unit ?? '']
-    .filter(Boolean)
-    .join(' ');
+import type { SavedRecipe, UsedItem } from '@/lib/recipes';
 
 const getRemovedLabel = (count: number): string => {
   if (count === 0) return 'Votre stock reste inchangé.';
@@ -57,46 +41,6 @@ const getRemovedLabel = (count: number): string => {
     ? '1 produit sauvé du gaspillage et retiré de votre stock.'
     : `${count} produits sauvés du gaspillage et retirés de votre stock.`;
 };
-
-function IngredientGroup({
-  title,
-  ingredients,
-  isMissing,
-}: {
-  title: string;
-  ingredients: RecipeIngredient[];
-  isMissing: boolean;
-}): ReactElement | null {
-  if (ingredients.length === 0) return null;
-  return (
-    <View>
-      <Text className="font-sans-medium text-sm text-neutral-600">{title}</Text>
-      <View className="mt-2">
-        {ingredients.map(
-          (ingredient: RecipeIngredient, index: number): ReactElement => (
-            <View
-              key={ingredient.id}
-              className={`flex-row justify-between gap-3 py-2 ${
-                index > 0 ? 'border-t border-neutral-200' : ''
-              }`}
-            >
-              <Text
-                className={`flex-1 font-sans text-base ${
-                  isMissing ? 'text-warning-700' : 'text-neutral-900'
-                }`}
-              >
-                {ingredient.name}
-              </Text>
-              <Text className="font-sans text-base text-neutral-600">
-                {formatAmount(ingredient)}
-              </Text>
-            </View>
-          ),
-        )}
-      </View>
-    </View>
-  );
-}
 
 export default function RecipeScreen(): ReactElement {
   const insets = useSafeAreaInsets();
@@ -205,19 +149,7 @@ export default function RecipeScreen(): ReactElement {
         </WidgetCard>
 
         <WidgetCard title="Ingrédients">
-          <View className="gap-4">
-            {GROUPS.map(({ source, title }): ReactElement => (
-              <IngredientGroup
-                key={source}
-                title={title}
-                isMissing={source === 'MISSING'}
-                ingredients={current.ingredients.filter(
-                  (ingredient: RecipeIngredient): boolean =>
-                    ingredient.source === source,
-                )}
-              />
-            ))}
-          </View>
+          <RecipeIngredients ingredients={current.ingredients} />
         </WidgetCard>
 
         {error !== null && <ErrorNotice message={error} />}

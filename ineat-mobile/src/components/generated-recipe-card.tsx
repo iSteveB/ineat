@@ -11,6 +11,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
+import { RecipeIngredients } from '@/components/recipe-ingredients';
 import { RecipeSteps } from '@/components/recipe-steps';
 import { COLORS } from '@/lib/colors';
 import { plural } from '@/lib/format';
@@ -106,29 +107,7 @@ export function GeneratedRecipeCard({
             <Text className="font-sans-medium text-sm text-neutral-900">
               Ingrédients
             </Text>
-            <View className="flex-row flex-wrap gap-2">
-              {recipe.ingredients.map(
-                ({ name, source }, index: number): ReactElement => (
-                  <View
-                    key={index}
-                    className={`rounded-full px-2.5 py-0.5 ${
-                      source === 'MISSING' ? 'bg-warning-50' : 'bg-neutral-100'
-                    }`}
-                  >
-                    <Text
-                      className={`font-sans text-sm ${
-                        source === 'MISSING'
-                          ? 'text-warning-700'
-                          : 'text-neutral-800'
-                      }`}
-                    >
-                      {name}
-                      {source === 'MISSING' ? ' · à acheter' : ''}
-                    </Text>
-                  </View>
-                ),
-              )}
-            </View>
+            <RecipeIngredients ingredients={recipe.ingredients} />
           </View>
           <View className="gap-2">
             <Text className="font-sans-medium text-sm text-neutral-900">

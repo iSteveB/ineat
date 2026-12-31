@@ -72,7 +72,6 @@ const RecipeIngredientSchema = z.object({
   unit: z.string().nullish(),
   source: z.enum(INGREDIENT_SOURCES),
 });
-export type RecipeIngredient = z.infer<typeof RecipeIngredientSchema>;
 
 const SavedRecipeSchema = z.object({
   id: z.string(),
