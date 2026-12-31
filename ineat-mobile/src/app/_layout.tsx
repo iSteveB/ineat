@@ -65,6 +65,7 @@ export default function RootLayout(): ReactElement | null {
           <Stack.Screen name="parametres/suppression" options={WITH_HEADER} />
           <Stack.Screen name="profil/index" options={WITH_HEADER} />
           <Stack.Screen name="profil/informations" options={WITH_HEADER} />
+          <Stack.Screen name="profil/photo" options={WITH_HEADER} />
           <Stack.Screen name="profil/restrictions" options={WITH_HEADER} />
           <Stack.Screen name="recette/[id]" options={WITH_HEADER} />
           <Stack.Screen name="recherche" options={WITH_HEADER} />

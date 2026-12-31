@@ -19,6 +19,7 @@ import {
   MAX_SERVINGS,
 } from '@/lib/profile';
 import type { OnboardingAnswers, PrimaryGoal } from '@/lib/profile';
+import { formatServings } from '@/lib/recipes';
 
 const GOAL_DESCRIPTIONS: Record<PrimaryGoal, string> = {
   REDUCE_WASTE: 'Consommer les produits qui arrivent bientôt à expiration.',
@@ -130,7 +131,7 @@ export default function WelcomeScreen(): ReactElement {
             label="Nombre de personnes"
             isLabelHidden
             value={defaultServings}
-            valueLabel={`${defaultServings} ${defaultServings > 1 ? 'personnes' : 'personne'}`}
+            valueLabel={formatServings(defaultServings)}
             max={MAX_SERVINGS}
             isDisabled={isSaving}
             onChange={setDefaultServings}

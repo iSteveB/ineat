@@ -5,13 +5,13 @@ import { useRouter } from 'expo-router';
 import type { Href } from 'expo-router';
 import { useState } from 'react';
 import type { ReactElement } from 'react';
-import { Image, Modal, Pressable, Text, View } from 'react-native';
+import { Modal, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Avatar } from '@/components/avatar';
 import { useProfile } from '@/components/profile-provider';
 import { authClient } from '@/lib/auth-client';
 import { COLORS } from '@/lib/colors';
-import { getInitials } from '@/lib/profile';
 import { useSignOut } from '@/lib/use-sign-out';
 
 /** Avatar de l'en-tête, qui ouvre le menu du compte. */
@@ -45,22 +45,14 @@ export function UserMenu(): ReactElement {
           clearError();
           setIsOpen(true);
         }}
-        className="size-8 items-center justify-center overflow-hidden rounded-full bg-neutral-100 active:opacity-60"
+        className="size-8 active:opacity-60"
       >
-        {profile?.avatarUrl ? (
-          <Image
-            source={{ uri: profile.avatarUrl }}
-            accessibilityIgnoresInvertColors
-            className="size-full"
-          />
-        ) : (
-          <Text
-            allowFontScaling={false}
-            className="font-sans-medium text-base text-neutral-900"
-          >
-            {getInitials(name)}
-          </Text>
-        )}
+        <Avatar
+          name={name}
+          url={profile?.avatarUrl}
+          className="size-full bg-neutral-100"
+          initialsClassName="font-sans-medium text-base text-neutral-900"
+        />
       </Pressable>
 
       <Modal

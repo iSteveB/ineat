@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import {
@@ -9,6 +10,7 @@ import {
 } from 'react-native';
 import { z } from 'zod';
 
+import { Avatar } from '@/components/avatar';
 import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
 import { Choice } from '@/components/choice';
@@ -166,6 +168,7 @@ function PersonalInfoForm({
 }
 
 export default function PersonalInfoScreen(): ReactElement {
+  const router = useRouter();
   const bottomInset: number = useBottomInset();
   const { profile, refresh } = useProfile();
 
@@ -182,7 +185,7 @@ export default function PersonalInfoScreen(): ReactElement {
             Informations personnelles
           </Text>
           <Text className="font-sans text-base text-neutral-600">
-            Votre nom, votre adresse e-mail et vos habitudes.
+            Votre photo, votre nom, votre adresse e-mail et vos habitudes.
           </Text>
         </View>
         {profile === null ? (
@@ -193,6 +196,22 @@ export default function PersonalInfoScreen(): ReactElement {
           />
         ) : (
           <>
+            <View className="card items-center gap-3 p-4">
+              <Avatar
+                name={`${profile.firstName} ${profile.lastName}`}
+                url={profile.avatarUrl}
+                className="size-28 bg-brand-100"
+                initialsClassName="font-sans-semibold text-4xl text-brand-800"
+              />
+              <Button
+                label={
+                  profile.avatarUrl ? 'Changer la photo' : 'Ajouter une photo'
+                }
+                size="sm"
+                variant="secondary"
+                onPress={(): void => router.push('/profil/photo')}
+              />
+            </View>
             <EmailCard email={profile.email} onChanged={refresh} />
             <PersonalInfoForm profile={profile} onSaved={refresh} />
           </>

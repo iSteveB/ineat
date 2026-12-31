@@ -39,7 +39,7 @@ export function ProfileRow({
       <Icon size={20} color={COLORS.neutral500} />
       <View className="flex-1">
         <Text className="font-sans text-sm text-neutral-600">{label}</Text>
-        {children ?? (
+        {children || (
           <Text className="font-sans-medium text-base text-neutral-900">
             {value}
           </Text>

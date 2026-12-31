@@ -86,7 +86,11 @@ export default function ProfileScreen(): ReactElement {
 
     return (
       <>
-        <IdentityCard profile={current} onEdit={openPersonalInfo} />
+        <IdentityCard
+          profile={current}
+          onEdit={openPersonalInfo}
+          onEditPhoto={(): void => router.push('/profil/photo')}
+        />
 
         {insights !== null && (
           <View className="flex-row gap-3">
