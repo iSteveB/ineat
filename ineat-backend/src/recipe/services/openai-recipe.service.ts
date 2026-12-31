@@ -115,7 +115,9 @@ export class OpenAiRecipeService {
       const parsed = JSON.parse(text) as { recipes: GeneratedRecipePayloadDto[] };
       return parsed.recipes.map((recipe) => ({
         ...recipe,
-        clientId: recipe.clientId || randomUUID(),
+        // L'identifiant du modèle peut se répéter d'une recherche à l'autre :
+        // la nouvelle recette serait alors prise pour une déjà enregistrée.
+        clientId: randomUUID(),
       }));
     } catch {
       throw new InternalServerErrorException(
