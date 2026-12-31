@@ -68,8 +68,6 @@ export const getProfileInsights = async (): Promise<ProfileInsights> =>
 export interface PersonalInfoChanges {
   firstName: string;
   lastName: string;
-  /** Absente quand elle n'a pas changé. */
-  email?: string;
   defaultServings: number;
   primaryGoal: PrimaryGoal | null;
 }

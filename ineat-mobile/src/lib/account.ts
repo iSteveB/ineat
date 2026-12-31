@@ -1,4 +1,6 @@
-import { requestApi } from '@/lib/api';
+import { z } from 'zod';
+
+import { fetchApi, requestApi } from '@/lib/api';
 
 export const MIN_PASSWORD_LENGTH = 8;
 
@@ -40,3 +42,33 @@ export const deleteAccount = async (): Promise<void> => {
     DELETE_TIMEOUT_MS,
   );
 };
+
+export const EMAIL_CODE_LENGTH = 6;
+
+/** `UPDATED` : l'adresse est changée. `CODE_SENT` : il reste un code à saisir. */
+const EmailChangeResponseSchema = z.object({
+  data: z.object({ status: z.enum(['CODE_SENT', 'UPDATED']) }),
+});
+export type EmailChangeStatus = z.infer<
+  typeof EmailChangeResponseSchema
+>['data']['status'];
+
+export const requestEmailChange = async (
+  email: string,
+): Promise<EmailChangeStatus> =>
+  (
+    await fetchApi(EmailChangeResponseSchema, '/user/email-change', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    })
+  ).data.status;
+
+export const confirmEmailChange = async (
+  code: string,
+): Promise<EmailChangeStatus> =>
+  (
+    await fetchApi(EmailChangeResponseSchema, '/user/email-change/confirm', {
+      method: 'POST',
+      body: JSON.stringify({ code }),
+    })
+  ).data.status;

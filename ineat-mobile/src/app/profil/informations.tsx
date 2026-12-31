@@ -12,6 +12,7 @@ import { z } from 'zod';
 import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
 import { Choice } from '@/components/choice';
+import { EmailCard } from '@/components/email-card';
 import { ErrorNotice } from '@/components/error-notice';
 import { Field, INPUT_CLASS_NAME } from '@/components/form-fields';
 import { KeyboardSpace } from '@/components/keyboard-space';
@@ -31,23 +32,10 @@ import type { PrimaryGoal, Profile } from '@/lib/profile';
 import { formatServings } from '@/lib/recipes';
 import { useBottomInset } from '@/lib/use-keyboard';
 
-const normalizeEmail = (email: string): string => email.trim().toLowerCase();
-
-const PersonalInfoSchema = z
-  .object({
-    firstName: z.string().trim().min(1, 'Indiquez votre prénom'),
-    lastName: z.string().trim().min(1, 'Indiquez votre nom'),
-    email: z
-      .string()
-      .email(
-        'Indiquez une adresse e-mail valide, par exemple prenom@exemple.fr',
-      ),
-    emailConfirmation: z.string(),
-  })
-  .refine(
-    ({ email, emailConfirmation }): boolean => email === emailConfirmation,
-    { message: 'Les deux adresses e-mail sont différentes' },
-  );
+const PersonalInfoSchema = z.object({
+  firstName: z.string().trim().min(1, 'Indiquez votre prénom'),
+  lastName: z.string().trim().min(1, 'Indiquez votre nom'),
+});
 
 function PersonalInfoForm({
   profile,
@@ -58,8 +46,6 @@ function PersonalInfoForm({
 }): ReactElement {
   const [firstName, setFirstName] = useState<string>(profile.firstName);
   const [lastName, setLastName] = useState<string>(profile.lastName);
-  const [email, setEmail] = useState<string>(profile.email);
-  const [emailConfirmation, setEmailConfirmation] = useState<string>('');
   const [servings, setServings] = useState<number>(profile.defaultServings);
   const [goal, setGoal] = useState<PrimaryGoal | null>(
     profile.primaryGoal ?? null,
@@ -68,10 +54,7 @@ function PersonalInfoForm({
   const [isSaved, setIsSaved] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
-  const isEmailChanged: boolean =
-    normalizeEmail(email) !== normalizeEmail(profile.email);
   const isChanged: boolean =
-    isEmailChanged ||
     firstName.trim() !== profile.firstName ||
     lastName.trim() !== profile.lastName ||
     servings !== profile.defaultServings ||
@@ -83,10 +66,6 @@ function PersonalInfoForm({
     const info = PersonalInfoSchema.safeParse({
       firstName,
       lastName,
-      email: normalizeEmail(email),
-      emailConfirmation: normalizeEmail(
-        isEmailChanged ? emailConfirmation : email,
-      ),
     });
     if (!info.success) {
       setError(info.error.issues[0]?.message ?? 'Vérifiez vos informations');
@@ -98,12 +77,10 @@ function PersonalInfoForm({
       await updatePersonalInfo({
         firstName: info.data.firstName,
         lastName: info.data.lastName,
-        ...(isEmailChanged ? { email: info.data.email } : {}),
         defaultServings: servings,
         primaryGoal: goal,
       });
       await onSaved();
-      setEmailConfirmation('');
       setIsSaved(true);
     } catch (saveError) {
       setError(getErrorMessage(saveError));
@@ -139,37 +116,6 @@ function PersonalInfoForm({
               className={INPUT_CLASS_NAME}
             />
           </Field>
-          <Field
-            label="Adresse e-mail"
-            hint="Elle vous sert aussi à vous connecter."
-          >
-            <TextInput
-              accessibilityLabel="Adresse e-mail"
-              autoCapitalize="none"
-              autoComplete="email"
-              autoCorrect={false}
-              editable={!isSaving}
-              inputMode="email"
-              onChangeText={setEmail}
-              value={email}
-              className={INPUT_CLASS_NAME}
-            />
-          </Field>
-          {isEmailChanged && (
-            <Field label="Confirmer l’adresse e-mail">
-              <TextInput
-                accessibilityLabel="Confirmer l’adresse e-mail"
-                autoCapitalize="none"
-                autoComplete="off"
-                autoCorrect={false}
-                editable={!isSaving}
-                inputMode="email"
-                onChangeText={setEmailConfirmation}
-                value={emailConfirmation}
-                className={INPUT_CLASS_NAME}
-              />
-            </Field>
-          )}
         </View>
       </WidgetCard>
 
@@ -246,7 +192,10 @@ export default function PersonalInfoScreen(): ReactElement {
             className="py-16"
           />
         ) : (
-          <PersonalInfoForm profile={profile} onSaved={refresh} />
+          <>
+            <EmailCard email={profile.email} onChanged={refresh} />
+            <PersonalInfoForm profile={profile} onSaved={refresh} />
+          </>
         )}
       </ScrollView>
     </KeyboardSpace>
