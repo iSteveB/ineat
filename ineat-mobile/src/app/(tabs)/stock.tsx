@@ -57,7 +57,7 @@ const FILTERS: { id: StorageFilter; label: string; icon: LucideIcon }[] = [
 ];
 
 const SORTS: { id: StockSort; label: string }[] = [
-  { id: 'EXPIRY', label: 'Date de péremption' },
+  { id: 'EXPIRY', label: 'Date limite' },
   { id: 'RECENT', label: 'Ajout récent' },
   { id: 'NAME_ASC', label: 'De A à Z' },
   { id: 'NAME_DESC', label: 'De Z à A' },
