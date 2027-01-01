@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 
+import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
 import { ErrorNotice } from '@/components/error-notice';
 import { FilterChip } from '@/components/filter-chip';
@@ -194,7 +195,14 @@ export default function RecipesScreen(): ReactElement {
           icon={ChefHat}
           title="Recettes réservées Premium"
           description="Recevez des idées de repas qui utilisent d’abord les produits qui expirent bientôt. Inclus avec Premium."
-        />
+        >
+          <Button
+            label="Découvrir Premium"
+            icon={Sparkles}
+            onPress={(): void => router.push('/parametres/abonnement')}
+            className="mt-2"
+          />
+        </EmptyState>
       </ScrollView>
     );
   }

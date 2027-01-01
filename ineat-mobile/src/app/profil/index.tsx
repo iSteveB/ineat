@@ -159,6 +159,7 @@ export default function ProfileScreen(): ReactElement {
             label="Formule actuelle"
             value={planLabel}
             isFirst
+            onPress={(): void => router.push('/parametres/abonnement')}
           />
           <ProfileRow
             icon={WandSparkles}

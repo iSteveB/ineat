@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react-native';
 import Bell from 'lucide-react-native/icons/bell';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
+import CreditCard from 'lucide-react-native/icons/credit-card';
 import FileDown from 'lucide-react-native/icons/file-down';
 import LogOut from 'lucide-react-native/icons/log-out';
 import Shield from 'lucide-react-native/icons/shield';
@@ -37,6 +38,12 @@ const ACCOUNT_ITEMS: MenuItem[] = [
     description: 'Allergies, régimes alimentaires',
     icon: Utensils,
     href: '/profil/restrictions',
+  },
+  {
+    title: 'Abonnement',
+    description: 'Formule, quotas et Premium',
+    icon: CreditCard,
+    href: '/parametres/abonnement',
   },
 ];
 

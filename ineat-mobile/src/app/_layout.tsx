@@ -63,6 +63,7 @@ export default function RootLayout(): ReactElement | null {
             <Stack.Screen name="carrefour" />
             <Stack.Screen name="invoice/[id]" />
             <Stack.Screen name="parametres/index" options={WITH_HEADER} />
+            <Stack.Screen name="parametres/abonnement" options={WITH_HEADER} />
             <Stack.Screen name="parametres/carrefour" options={WITH_HEADER} />
             <Stack.Screen
               name="parametres/notifications"

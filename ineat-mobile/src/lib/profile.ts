@@ -34,6 +34,14 @@ const ProfileSchema = z.object({
   primaryGoal: z.enum(PRIMARY_GOALS).nullish().catch(null),
   defaultServings: z.number().catch(4),
   effectivePlan: z.enum(['FREE', 'PREMIUM']).catch('FREE'),
+  subscriptionPlan: z.enum(['FREE', 'TRIAL', 'PREMIUM']).catch('FREE'),
+  subscriptionStatus: z
+    .enum(['ACTIVE', 'EXPIRED', 'CANCELLED'])
+    .catch('ACTIVE'),
+  billingInterval: z.enum(['MONTHLY', 'YEARLY']).nullish().catch(null),
+  trialEndsAt: z.string().nullish(),
+  trialUsedAt: z.string().nullish(),
+  currentPeriodEndsAt: z.string().nullish(),
   /** `null` tant que « Faisons connaissance » n'a été ni rempli ni passé. */
   profileOnboardingCompletedAt: z.string().nullish(),
   preferences: DietaryPreferencesSchema.catch({ allergens: [], diets: [] }),
