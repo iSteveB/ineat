@@ -9,7 +9,7 @@ import ScanLine from 'lucide-react-native/icons/scan-line';
 import ShieldCheck from 'lucide-react-native/icons/shield-check';
 import TriangleAlert from 'lucide-react-native/icons/triangle-alert';
 import Wallet from 'lucide-react-native/icons/wallet';
-import { Fragment, useCallback, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import {
   ActivityIndicator,
@@ -21,6 +21,8 @@ import {
 
 import { BudgetCard } from '@/components/budget-card';
 import { Button } from '@/components/button';
+import { CarrefourNotice } from '@/components/carrefour-notice';
+import { useCarrefour } from '@/components/carrefour-provider';
 import { ErrorNotice } from '@/components/error-notice';
 import { useNavigationBarSpace } from '@/components/navigation-bar';
 import { PendingInvoiceList } from '@/components/pending-invoice-list';
@@ -141,6 +143,12 @@ export default function HomeScreen(): ReactElement {
       void loadData();
     }, [loadData]),
   );
+
+  // Une facture importée en arrière-plan rejoint les courses à ranger.
+  const { importCount } = useCarrefour();
+  useEffect((): void => {
+    if (importCount > 0) void loadData();
+  }, [importCount, loadData]);
 
   const refresh = async (): Promise<void> => {
     setIsRefreshing(true);
@@ -416,6 +424,7 @@ export default function HomeScreen(): ReactElement {
           />
         </View>
 
+        <CarrefourNotice />
         {error !== null && (
           <ErrorNotice
             message={error}

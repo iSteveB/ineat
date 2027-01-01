@@ -8,31 +8,23 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { WebView } from 'react-native-webview';
-import type {
-  WebViewMessageEvent,
-  WebViewNavigation,
-} from 'react-native-webview';
 
 import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
+import { CarrefourWebView } from '@/components/carrefour-web-view';
 import { ErrorNotice } from '@/components/error-notice';
-import { ApiError, getErrorMessage } from '@/lib/api';
+import { getErrorMessage } from '@/lib/api';
 import { authClient } from '@/lib/auth-client';
+import { loadKnownInvoices } from '@/lib/carrefour';
 import {
-  buildDownloadScript,
-  CARREFOUR_PURCHASES_URL,
-  decodeBase64,
-  identifyPage,
-  LIST_INVOICES_SCRIPT,
-  loadKnownInvoices,
-  parseCarrefourMessage,
-  saveKnownInvoices,
-} from '@/lib/carrefour';
-import type { CarrefourMessage, CarrefourPage } from '@/lib/carrefour';
+  findNewInvoices,
+  importCarrefourInvoice,
+  MAX_IMPORTS,
+} from '@/lib/carrefour-import';
+import { updateWatchState } from '@/lib/carrefour-watch';
 import { COLORS } from '@/lib/colors';
-import { importInvoicePdf, waitForInvoice } from '@/lib/invoices';
 import type { ImportedInvoice } from '@/lib/invoices';
+import { useCarrefourPage } from '@/lib/use-carrefour-page';
 
 type Phase =
   | 'loading'
@@ -44,13 +36,7 @@ type Phase =
   | 'done'
   | 'attention';
 
-interface PendingDownload {
-  key: string;
-  resolve: (base64: string | null) => void;
-}
-
 const PAGE_TIMEOUT_MS = 60_000;
-const MAX_IMPORTS_PER_VISIT = 5;
 
 const TITLES: Record<Phase, string> = {
   loading: 'Carrefour',
@@ -89,10 +75,7 @@ export default function CarrefourScreen(): ReactElement {
   const { data: session } = authClient.useSession();
   const userId: string | undefined = session?.user.id;
 
-  const webViewRef = useRef<WebView<object>>(null);
   const isMountedRef = useRef<boolean>(true);
-  const isListingRef = useRef<boolean>(false);
-  const downloadRef = useRef<PendingDownload | null>(null);
   const [phase, setPhase] = useState<Phase>('loading');
   const [visit, setVisit] = useState<number>(0);
   const [progress, setProgress] = useState<string>('');
@@ -101,13 +84,24 @@ export default function CarrefourScreen(): ReactElement {
   const [importedIds, setImportedIds] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
 
+  const page = useCarrefourPage({
+    isWatching: phase !== 'importing' && phase !== 'done',
+    onLogin: (): void => setPhase('login'),
+    onPurchases: (): void => setPhase('listing'),
+    onInvoices: (keys: string[]): void => {
+      if (keys.length === 0) setPhase('attention');
+      else void importInvoices(keys);
+    },
+  });
+  const { cancelDownload, stopListing } = page;
+
   useEffect((): (() => void) => {
     isMountedRef.current = true;
     return (): void => {
       isMountedRef.current = false;
-      downloadRef.current?.resolve(null);
+      cancelDownload();
     };
-  }, []);
+  }, [cancelDownload]);
 
   useEffect((): void => {
     if (userId === undefined) return;
@@ -124,25 +118,11 @@ export default function CarrefourScreen(): ReactElement {
   useEffect((): (() => void) | undefined => {
     if (phase !== 'opening' && phase !== 'listing') return undefined;
     const timer = setTimeout((): void => {
-      isListingRef.current = false;
+      stopListing();
       setPhase('attention');
     }, PAGE_TIMEOUT_MS);
     return (): void => clearTimeout(timer);
-  }, [phase]);
-
-  const downloadInvoice = (key: string): Promise<string | null> =>
-    new Promise<string | null>(
-      (resolve: (base64: string | null) => void): void => {
-        const finish = (base64: string | null): void => {
-          clearTimeout(timer);
-          downloadRef.current = null;
-          resolve(base64);
-        };
-        const timer = setTimeout((): void => finish(null), PAGE_TIMEOUT_MS);
-        downloadRef.current = { key, resolve: finish };
-        webViewRef.current?.injectJavaScript(buildDownloadScript(key));
-      },
-    );
+  }, [phase, stopListing]);
 
   const importInvoices = async (keys: string[]): Promise<void> => {
     if (userId === undefined) return;
@@ -150,41 +130,28 @@ export default function CarrefourScreen(): ReactElement {
     const imported: ImportedInvoice[] = [];
     let hasFailed = false;
     try {
-      const stored: string[] | null = await loadKnownInvoices(userId);
-      // Première liaison : seule la facture en tête de liste est importée, car
-      // les courses plus anciennes sont souvent déjà consommées.
-      const pending: string[] =
-        stored === null
-          ? keys.slice(0, 1)
-          : keys
-              .filter((key: string): boolean => !stored.includes(key))
-              .slice(0, MAX_IMPORTS_PER_VISIT);
-      let known: string[] = stored ?? keys.slice(1);
-
+      // La session Carrefour est ouverte : la recherche automatique reprend.
+      await updateWatchState(userId, {
+        needsLogin: false,
+        lastCheckAt: Date.now(),
+      });
+      const pending: string[] = (await findNewInvoices(userId, keys)).slice(
+        0,
+        MAX_IMPORTS,
+      );
       for (const [index, key] of pending.entries()) {
         setProgress(`Facture ${index + 1} sur ${pending.length}`);
         setStep('Envoi de la facture');
-        const base64: string | null = await downloadInvoice(key);
-        if (!isMountedRef.current) return;
-        if (base64 === null) {
-          throw new ApiError(
-            'Carrefour n’a pas fourni la facture. Réessayez dans un instant.',
-          );
-        }
-        const sent: ImportedInvoice = await importInvoicePdf(
-          decodeBase64(base64),
-          `carrefour:${key}`,
-        );
-        const analyzed: ImportedInvoice = await waitForInvoice(
-          sent,
-          (): boolean => isMountedRef.current,
-          (stage: string): void => setStep(describeStage(stage)),
-        );
-        // Écran quitté : au retour, le backend redonnera cette même facture.
-        if (!isMountedRef.current) return;
-        imported.push(analyzed);
-        known = [...known, key];
-        await saveKnownInvoices(userId, known);
+        const invoice: ImportedInvoice | null = await importCarrefourInvoice({
+          userId,
+          key,
+          download: page.downloadInvoice,
+          shouldContinue: (): boolean => isMountedRef.current,
+          onStage: (stage: string): void => setStep(describeStage(stage)),
+        });
+        // Écran quitté : l'analyse continue sans lui.
+        if (invoice === null) return;
+        imported.push(invoice);
       }
       setError(null);
     } catch (importError) {
@@ -196,40 +163,6 @@ export default function CarrefourScreen(): ReactElement {
       hasFailed && imported.length === 0 ? '' : describeImports(imported),
     );
     setPhase('done');
-  };
-
-  const handleNavigation = ({ url, loading }: WebViewNavigation): void => {
-    if (loading || phase === 'importing' || phase === 'done') return;
-    const page: CarrefourPage = identifyPage(url);
-    if (page === 'login') {
-      isListingRef.current = false;
-      setPhase('login');
-    } else if (page === 'purchases') {
-      // Relancé à chaque chargement, car une redirection interrompt le script.
-      // Dans une même page, le script ignore les appels en double.
-      isListingRef.current = true;
-      setPhase('listing');
-      webViewRef.current?.injectJavaScript(LIST_INVOICES_SCRIPT);
-    }
-  };
-
-  const handleMessage = ({ nativeEvent }: WebViewMessageEvent): void => {
-    const message: CarrefourMessage | null = parseCarrefourMessage(
-      nativeEvent.data,
-      nativeEvent.url,
-    );
-    if (message === null) return;
-
-    if (message.type === 'invoice-pdf') {
-      if (downloadRef.current?.key === message.key) {
-        downloadRef.current.resolve(message.base64);
-      }
-      return;
-    }
-    if (!isListingRef.current) return;
-    isListingRef.current = false;
-    if (message.keys.length === 0) setPhase('attention');
-    else void importInvoices(message.keys);
   };
 
   // Plusieurs factures : l'accueil les liste, une par une.
@@ -244,7 +177,7 @@ export default function CarrefourScreen(): ReactElement {
 
   const openCarrefour = (): void => {
     setImportedIds([]);
-    isListingRef.current = false;
+    stopListing();
     setError(null);
     setSummary('');
     setProgress('');
@@ -297,15 +230,9 @@ export default function CarrefourScreen(): ReactElement {
                 )}
               </View>
             )}
-            <WebView<object>
+            <CarrefourWebView
               key={visit}
-              ref={webViewRef}
-              source={{ uri: CARREFOUR_PURCHASES_URL }}
-              originWhitelist={['https://*']}
-              sharedCookiesEnabled
-              thirdPartyCookiesEnabled
-              onNavigationStateChange={handleNavigation}
-              onMessage={handleMessage}
+              page={page}
               onError={(): void => setPhase('attention')}
             />
           </View>
@@ -340,8 +267,9 @@ export default function CarrefourScreen(): ReactElement {
                 {phase === 'intro' && (
                   <Text className="text-center font-sans text-base text-neutral-700">
                     Connectez-vous une fois sur le site de Carrefour. InEat y
-                    récupère ensuite vos factures, en commençant par la plus
-                    récente.
+                    récupère votre dernière facture, puis cherche les nouvelles
+                    quand vous ouvrez l’app. Vous pouvez couper cette recherche
+                    dans les paramètres.
                   </Text>
                 )}
                 {phase === 'importing' && (

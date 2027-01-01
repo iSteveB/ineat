@@ -20,6 +20,7 @@ import {
 import { getErrorMessage } from '@/lib/api';
 import { authClient } from '@/lib/auth-client';
 import { forgetKnownInvoices } from '@/lib/carrefour';
+import { forgetWatchState } from '@/lib/carrefour-watch';
 import { COLORS } from '@/lib/colors';
 import { useBottomInset } from '@/lib/use-keyboard';
 
@@ -56,6 +57,7 @@ function ConfirmationStep({ onKeep }: { onKeep: () => void }): ReactElement {
       session === null
         ? Promise.resolve()
         : forgetKnownInvoices(session.user.id),
+      session === null ? Promise.resolve() : forgetWatchState(session.user.id),
       authClient.signOut(),
     ]);
   };

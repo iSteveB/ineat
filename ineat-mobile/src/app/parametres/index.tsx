@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react-native';
 import Bell from 'lucide-react-native/icons/bell';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
+import FileDown from 'lucide-react-native/icons/file-down';
 import LogOut from 'lucide-react-native/icons/log-out';
 import Shield from 'lucide-react-native/icons/shield';
 import User from 'lucide-react-native/icons/user';
@@ -40,6 +41,12 @@ const ACCOUNT_ITEMS: MenuItem[] = [
 ];
 
 const APP_ITEMS: MenuItem[] = [
+  {
+    title: 'Factures drive',
+    description: 'Compte Carrefour, recherche automatique',
+    icon: FileDown,
+    href: '/parametres/carrefour',
+  },
   {
     title: 'Notifications',
     description: 'Alertes de péremption, e-mails, rappels',
