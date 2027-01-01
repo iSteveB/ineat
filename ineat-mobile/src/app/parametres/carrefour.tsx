@@ -2,17 +2,32 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import RefreshCw from 'lucide-react-native/icons/refresh-cw';
 import { useCallback, useState } from 'react';
 import type { ReactElement } from 'react';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Platform,
+  ScrollView,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
+import { useCarrefour } from '@/components/carrefour-provider';
+import { ErrorNotice } from '@/components/error-notice';
 import { SwitchRow } from '@/components/switch-row';
 import { WidgetCard } from '@/components/widget-card';
 import { authClient } from '@/lib/auth-client';
 import { loadKnownInvoices } from '@/lib/carrefour';
 import { loadWatchState, updateWatchState } from '@/lib/carrefour-watch';
 import { COLORS } from '@/lib/colors';
+
+const UNLINK_MESSAGE: string =
+  'InEat ne cherchera plus vos factures. Votre stock et vos courses à ranger ne changent pas.';
+// Sur iPhone, l'app ne peut pas fermer elle-même la session de la page web.
+const IOS_UNLINK_MESSAGE: string = `${UNLINK_MESSAGE} Votre connexion au site de Carrefour peut rester ouverte dans l’app.`;
+const UNLINK_ERROR = 'Votre compte n’a pas pu être délié. Réessayez.';
 
 interface LinkState {
   isLinked: boolean;
@@ -25,7 +40,10 @@ export default function CarrefourSettingsScreen(): ReactElement {
   const insets = useSafeAreaInsets();
   const { data: session } = authClient.useSession();
   const userId: string | undefined = session?.user.id;
+  const { unlink } = useCarrefour();
   const [link, setLink] = useState<LinkState | null>(null);
+  const [isUnlinking, setIsUnlinking] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
 
   useFocusEffect(
     useCallback((): void => {
@@ -50,6 +68,33 @@ export default function CarrefourSettingsScreen(): ReactElement {
     setLink({ ...current, isEnabled });
     void updateWatchState(userId, { isEnabled });
   };
+
+  const unlinkAccount = async (): Promise<void> => {
+    setError(null);
+    setIsUnlinking(true);
+    try {
+      await unlink();
+      setLink({ isLinked: false, isEnabled: true, needsLogin: false });
+    } catch {
+      setError(UNLINK_ERROR);
+    } finally {
+      setIsUnlinking(false);
+    }
+  };
+
+  const confirmUnlink = (): void =>
+    Alert.alert(
+      'Délier votre compte Carrefour ?',
+      Platform.OS === 'ios' ? IOS_UNLINK_MESSAGE : UNLINK_MESSAGE,
+      [
+        { text: 'Annuler', style: 'cancel' },
+        {
+          text: 'Délier',
+          style: 'destructive',
+          onPress: (): void => void unlinkAccount(),
+        },
+      ],
+    );
 
   const renderLink = (current: LinkState): ReactElement => (
     <WidgetCard
@@ -81,8 +126,19 @@ export default function CarrefourSettingsScreen(): ReactElement {
               : 'Chercher maintenant'
         }
         variant="secondary"
+        isDisabled={isUnlinking}
         onPress={(): void => router.push('/carrefour')}
       />
+      {current.isLinked && (
+        <Button
+          label={isUnlinking ? 'Un instant…' : 'Délier mon compte'}
+          variant="ghost"
+          isBusy={isUnlinking}
+          onPress={confirmUnlink}
+          className="mt-2"
+        />
+      )}
+      {error !== null && <ErrorNotice message={error} className="mt-3" />}
     </WidgetCard>
   );
 

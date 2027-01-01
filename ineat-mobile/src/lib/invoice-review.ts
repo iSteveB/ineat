@@ -109,6 +109,11 @@ export const retryProductSearch = async (
     VALIDATION_TIMEOUT_MS,
   );
 
+/** Clôt la facture sans ajouter au stock les lignes qui restent. */
+export const dismissInvoice = async (invoiceId: string): Promise<void> => {
+  await requestApi(`/invoices/${invoiceId}/dismiss`, { method: 'POST' });
+};
+
 /** Ajoute les lignes choisies au stock et renvoie le nombre de produits. */
 export const addItemsToStock = async (
   invoiceId: string,

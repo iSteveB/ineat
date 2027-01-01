@@ -15,19 +15,21 @@ import type { AppStateStatus } from 'react-native';
 import { CarrefourWebView } from '@/components/carrefour-web-view';
 import { useProfile } from '@/components/profile-provider';
 import { ApiNetworkError } from '@/lib/api';
-import { loadKnownInvoices } from '@/lib/carrefour';
+import { forgetKnownInvoices, loadKnownInvoices } from '@/lib/carrefour';
 import {
   findNewInvoices,
   importCarrefourInvoice,
   MAX_IMPORTS,
 } from '@/lib/carrefour-import';
 import {
+  forgetWatchState,
   isCheckDue,
   loadWatchState,
   updateWatchState,
 } from '@/lib/carrefour-watch';
 import type { WatchState } from '@/lib/carrefour-watch';
 import { useCarrefourPage } from '@/lib/use-carrefour-page';
+import { clearWebSessions } from '@/lib/web-session';
 
 /** Laisse l'accueil s'afficher avant d'ouvrir Carrefour. */
 const START_DELAY_MS = 3_000;
@@ -43,12 +45,15 @@ interface CarrefourContextValue {
   hideNotice: () => void;
   /** Augmente à chaque facture importée en arrière-plan. */
   importCount: number;
+  /** Oublie le compte Carrefour lié sur ce téléphone. */
+  unlink: () => Promise<void>;
 }
 
 const CarrefourContext = createContext<CarrefourContextValue>({
   notice: null,
   hideNotice: (): void => undefined,
   importCount: 0,
+  unlink: async (): Promise<void> => undefined,
 });
 
 export const useCarrefour = (): CarrefourContextValue =>
@@ -255,9 +260,20 @@ export function CarrefourProvider({
     }
   }, [userId]);
 
+  const unlink = useCallback(async (): Promise<void> => {
+    // Une recherche en cours enregistrerait à nouveau le compte.
+    stop();
+    setIsRunning(false);
+    setIsImporting(false);
+    setNotice(null);
+    await clearWebSessions();
+    if (userId === undefined) return;
+    await Promise.all([forgetKnownInvoices(userId), forgetWatchState(userId)]);
+  }, [stop, userId]);
+
   const value = useMemo<CarrefourContextValue>(
-    () => ({ notice, hideNotice, importCount }),
-    [notice, hideNotice, importCount],
+    () => ({ notice, hideNotice, importCount, unlink }),
+    [notice, hideNotice, importCount, unlink],
   );
 
   return (

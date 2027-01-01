@@ -4,7 +4,13 @@ import Package from 'lucide-react-native/icons/package';
 import Plus from 'lucide-react-native/icons/plus';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
-import { ActivityIndicator, SectionList, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  SectionList,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackLink } from '@/components/back-link';
@@ -19,6 +25,7 @@ import {
   addItemsToStock,
   canBeAdded,
   changeQuantity,
+  dismissInvoice,
   getInvoice,
   listCategories,
   needsCategory,
@@ -58,6 +65,7 @@ export default function InvoiceReviewScreen(): ReactElement {
   const [editedId, setEditedId] = useState<string | null>(null);
   const [searchingId, setSearchingId] = useState<string | null>(null);
   const [isAdding, setIsAdding] = useState<boolean>(false);
+  const [isDismissing, setIsDismissing] = useState<boolean>(false);
   const [addedCount, setAddedCount] = useState<number>(0);
   const [error, setError] = useState<string | null>(null);
 
@@ -234,6 +242,35 @@ export default function InvoiceReviewScreen(): ReactElement {
     }
   };
 
+  const dismiss = async (): Promise<void> => {
+    setIsDismissing(true);
+    setError(null);
+    try {
+      await dismissInvoice(id);
+      // Les corrections en attente n'ont plus d'utilité.
+      if (saveTimerRef.current !== null) clearTimeout(saveTimerRef.current);
+      pendingChangesRef.current.clear();
+      router.back();
+    } catch (dismissError) {
+      setError(getErrorMessage(dismissError));
+      setIsDismissing(false);
+    }
+  };
+
+  const confirmDismissal = (count: number): void =>
+    Alert.alert(
+      'Écarter cette facture ?',
+      `${countProducts(count)} ${count === 1 ? 'ne sera pas ajouté' : 'ne seront pas ajoutés'} à votre stock ni à votre budget. Vous ne pourrez pas annuler.`,
+      [
+        { text: 'Annuler', style: 'cancel' },
+        {
+          text: 'Écarter',
+          style: 'destructive',
+          onPress: (): void => void dismiss(),
+        },
+      ],
+    );
+
   const items: InvoiceItem[] = invoice?.items ?? [];
   const sections: ItemSection[] = [
     {
@@ -265,8 +302,18 @@ export default function InvoiceReviewScreen(): ReactElement {
       className="flex-1 bg-canvas"
       style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
     >
-      <View className="px-4 pt-2">
+      <View className="flex-row items-center justify-between px-4 pt-2">
         <BackLink label="Retour" />
+        {items.length > 0 && (
+          <Button
+            label={isDismissing ? 'Un instant…' : 'Écarter'}
+            variant="ghost"
+            size="sm"
+            isBusy={isDismissing}
+            isDisabled={isAdding}
+            onPress={(): void => confirmDismissal(items.length)}
+          />
+        )}
       </View>
 
       {error !== null && (
@@ -360,7 +407,7 @@ export default function InvoiceReviewScreen(): ReactElement {
                   categories={categoryIds.has(item.id) ? categories : null}
                   isSelected={selectedIds.has(item.id)}
                   isSearching={searchingId === item.id}
-                  isDisabled={isAdding}
+                  isDisabled={isAdding || isDismissing}
                   onToggle={(): void =>
                     setSelected(item.id, !selectedIds.has(item.id))
                   }
@@ -390,7 +437,7 @@ export default function InvoiceReviewScreen(): ReactElement {
               }
               icon={Plus}
               isBusy={isAdding}
-              isDisabled={selectedIds.size === 0}
+              isDisabled={selectedIds.size === 0 || isDismissing}
               onPress={(): void => void addToStock()}
             />
           </View>

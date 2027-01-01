@@ -1600,6 +1600,55 @@ describe('InvoiceService', () => {
     });
   });
 
+  it('écarte une facture analysée sans toucher au stock ni au budget', async () => {
+    await service.dismissInvoiceForUser('user-1', 'invoice-1');
+
+    expect(prisma.invoice.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'invoice-1', userId: 'user-1' } }),
+    );
+    expect(invoiceProcessingStateService.transition).toHaveBeenCalledWith(
+      'invoice-1',
+      'VALIDATED',
+    );
+    expect(prisma.invoice.update).toHaveBeenCalledWith({
+      where: { id: 'invoice-1' },
+      data: { status: InvoiceStatus.VALIDATED, updatedAt: expect.any(Date) },
+    });
+    expect(cloudinary.deleteResourceFromUrl).toHaveBeenCalledWith(
+      completedInvoice.pdfUrl,
+      'raw',
+    );
+    expect(tx.inventoryItem.create).not.toHaveBeenCalled();
+    expect(tx.expense.create).not.toHaveBeenCalled();
+  });
+
+  it('n’écarte ni une facture inconnue, ni une facture en cours ou en échec', async () => {
+    prisma.invoice.findFirst.mockResolvedValueOnce(null);
+    await expect(
+      service.dismissInvoiceForUser('user-2', 'invoice-1'),
+    ).rejects.toThrow('Facture non trouvée');
+
+    for (const status of [InvoiceStatus.PROCESSING, InvoiceStatus.FAILED]) {
+      prisma.invoice.findFirst.mockResolvedValueOnce({
+        ...completedInvoice,
+        status,
+      });
+      await expect(
+        service.dismissInvoiceForUser('user-1', 'invoice-1'),
+      ).rejects.toThrow('Seule une facture analysée peut être écartée');
+    }
+    expect(prisma.invoice.update).not.toHaveBeenCalled();
+  });
+
+  it('accepte d’écarter deux fois la même facture', async () => {
+    prisma.invoice.findFirst.mockResolvedValueOnce({
+      ...completedInvoice,
+      status: InvoiceStatus.VALIDATED,
+    });
+    await service.dismissInvoiceForUser('user-1', 'invoice-1');
+    expect(prisma.invoice.update).not.toHaveBeenCalled();
+  });
+
   it('purge les documents validés, échoués depuis 24 h ou non validés depuis 7 jours', async () => {
     const now = new Date('2026-11-15T12:00:00.000Z');
     prisma.invoice.findMany.mockResolvedValue([

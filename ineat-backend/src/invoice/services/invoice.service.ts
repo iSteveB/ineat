@@ -963,6 +963,45 @@ export class InvoiceService {
     return summary;
   }
 
+  /**
+   * Closes an invoice whose remaining lines will not be added to the inventory.
+   * It keeps its reference, so the same document is not analyzed again.
+   */
+  async dismissInvoiceForUser(
+    userId: string,
+    invoiceId: string,
+  ): Promise<void> {
+    const invoice = await this.prisma.invoice.findFirst({
+      where: { id: invoiceId, userId },
+      select: { status: true, pdfUrl: true },
+    });
+
+    if (!invoice) {
+      throw new NotFoundException('Facture non trouvée');
+    }
+    if (invoice.status === InvoiceStatus.VALIDATED) return;
+    if (invoice.status !== InvoiceStatus.COMPLETED) {
+      throw new BadRequestException(
+        'Seule une facture analysée peut être écartée',
+      );
+    }
+
+    await this.invoiceProcessingStateService.transition(
+      invoiceId,
+      InvoiceProcessingStage.VALIDATED,
+    );
+    await this.prisma.invoice.update({
+      where: { id: invoiceId },
+      data: { status: InvoiceStatus.VALIDATED, updatedAt: new Date() },
+    });
+    await this.deleteStoredInvoiceDocument(
+      invoiceId,
+      invoice.pdfUrl,
+      'dismissed',
+    );
+    this.logInvoiceEvent({ event: 'invoice_dismissed', invoiceId, userId });
+  }
+
   async purgeExpiredInvoiceDocuments(now = new Date()) {
     const unvalidatedCutoff = new Date(
       now.getTime() - UNVALIDATED_INVOICE_RETENTION_MS,
@@ -1011,7 +1050,7 @@ export class InvoiceService {
   private async deleteStoredInvoiceDocument(
     invoiceId: string,
     pdfUrl: string | null,
-    reason: 'validated' | 'retention',
+    reason: 'validated' | 'dismissed' | 'retention',
   ): Promise<boolean> {
     if (!pdfUrl) return true;
 

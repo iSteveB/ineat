@@ -182,6 +182,30 @@ export class InvoiceController {
     return this.invoiceService.retryInvoiceForUser(req.user.id, invoiceId);
   }
 
+  @Post(':id/dismiss')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Écarter une facture',
+    description:
+      "Clôt une facture analysée sans ajouter ses lignes restantes à l'inventaire.",
+  })
+  @ApiParam({ name: 'id', description: 'ID de la facture' })
+  @ApiResponse({ status: HttpStatus.NO_CONTENT, description: 'Facture écartée' })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'Facture en cours ou en échec',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Facture non trouvée',
+  })
+  async dismissInvoice(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') invoiceId: string,
+  ): Promise<void> {
+    await this.invoiceService.dismissInvoiceForUser(req.user.id, invoiceId);
+  }
+
   @Patch(':id/items/:itemId')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
