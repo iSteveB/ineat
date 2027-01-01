@@ -55,6 +55,7 @@ export default function RootLayout(): ReactElement | null {
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Protected guard={isSignedIn}>
             <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="aide" options={WITH_HEADER} />
             <Stack.Screen name="ajouter" options={WITH_HEADER} />
             <Stack.Screen name="notifications" options={WITH_HEADER} />
             <Stack.Screen name="product/[id]" options={WITH_HEADER} />

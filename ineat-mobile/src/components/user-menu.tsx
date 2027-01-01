@@ -1,3 +1,4 @@
+import CircleHelp from 'lucide-react-native/icons/circle-question-mark';
 import LogOut from 'lucide-react-native/icons/log-out';
 import Settings from 'lucide-react-native/icons/settings';
 import User from 'lucide-react-native/icons/user';
@@ -101,6 +102,16 @@ export function UserMenu(): ReactElement {
               <Settings size={16} color={COLORS.neutral900} />
               <Text className="font-sans text-sm text-neutral-900">
                 Paramètres
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="link"
+              onPress={(): void => openPage('/aide')}
+              className="h-11 flex-row items-center gap-2 rounded-sm px-2 active:bg-neutral-50"
+            >
+              <CircleHelp size={16} color={COLORS.neutral900} />
+              <Text className="font-sans text-sm text-neutral-900">
+                Aide et contact
               </Text>
             </Pressable>
             <Pressable
