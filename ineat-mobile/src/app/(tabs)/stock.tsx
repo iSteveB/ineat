@@ -57,10 +57,10 @@ const FILTERS: { id: StorageFilter; label: string; icon: LucideIcon }[] = [
 ];
 
 const SORTS: { id: StockSort; label: string }[] = [
-  { id: 'EXPIRY', label: 'DLC' },
-  { id: 'RECENT', label: 'Ajout récent' },
-  { id: 'NAME_ASC', label: 'A-Z' },
-  { id: 'NAME_DESC', label: 'Z-A' },
+  { id: 'EXPIRY', label: 'Péremption proche' },
+  { id: 'RECENT', label: 'Derniers ajouts' },
+  { id: 'NAME_ASC', label: 'De A à Z' },
+  { id: 'NAME_DESC', label: 'De Z à A' },
 ];
 
 /** Tout ce qui n'est ni au frais ni surgelé compte comme de l'épicerie. */
@@ -211,9 +211,8 @@ export default function StockScreen(): ReactElement {
   const togglePanel = (panel: 'FILTERS' | 'SORT'): void =>
     setOpenPanel(openPanel === panel ? null : panel);
 
-  const sortLabel: string | undefined = SORTS.find(
-    ({ id }): boolean => id === sort,
-  )?.label;
+  const sortLabel: string =
+    SORTS.find(({ id }): boolean => id === sort)?.label ?? '';
 
   const clearFilters = (): void => {
     setSearch('');
@@ -244,7 +243,8 @@ export default function StockScreen(): ReactElement {
             className="font-sans text-sm text-neutral-600"
           >
             {getCountLabel()}
-            {allItems.length > 0 && ` · Tri : ${sortLabel}`}
+            {allItems.length > 0 &&
+              ` · Tri : ${sortLabel.charAt(0).toLowerCase()}${sortLabel.slice(1)}`}
           </Text>
         )}
       </View>
@@ -370,10 +370,10 @@ export default function StockScreen(): ReactElement {
           {openPanel === 'SORT' && (
             <View className="card gap-3 p-4">
               <Text className="font-sans-medium text-sm text-neutral-900">
-                Trier par
+                Ordre de la liste
               </Text>
               <View
-                accessibilityLabel="Trier par"
+                accessibilityLabel="Ordre de la liste"
                 accessibilityRole="radiogroup"
                 className="flex-row flex-wrap gap-2"
               >
