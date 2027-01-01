@@ -57,8 +57,8 @@ const FILTERS: { id: StorageFilter; label: string; icon: LucideIcon }[] = [
 ];
 
 const SORTS: { id: StockSort; label: string }[] = [
-  { id: 'EXPIRY', label: 'Péremption proche' },
-  { id: 'RECENT', label: 'Derniers ajouts' },
+  { id: 'EXPIRY', label: 'Date de péremption' },
+  { id: 'RECENT', label: 'Ajout récent' },
   { id: 'NAME_ASC', label: 'De A à Z' },
   { id: 'NAME_DESC', label: 'De Z à A' },
 ];
@@ -370,10 +370,10 @@ export default function StockScreen(): ReactElement {
           {openPanel === 'SORT' && (
             <View className="card gap-3 p-4">
               <Text className="font-sans-medium text-sm text-neutral-900">
-                Ordre de la liste
+                Trier par
               </Text>
               <View
-                accessibilityLabel="Ordre de la liste"
+                accessibilityLabel="Trier par"
                 accessibilityRole="radiogroup"
                 className="flex-row flex-wrap gap-2"
               >
