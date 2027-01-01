@@ -8,6 +8,7 @@ import Search from 'lucide-react-native/icons/search';
 import ShoppingBasket from 'lucide-react-native/icons/shopping-basket';
 import SlidersHorizontal from 'lucide-react-native/icons/sliders-horizontal';
 import Snowflake from 'lucide-react-native/icons/snowflake';
+import Trash2 from 'lucide-react-native/icons/trash-2';
 import X from 'lucide-react-native/icons/x';
 import { useCallback, useState } from 'react';
 import type { ReactElement } from 'react';
@@ -22,17 +23,26 @@ import {
 } from 'react-native';
 
 import { Button } from '@/components/button';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
 import { ErrorNotice } from '@/components/error-notice';
 import { FilterChip } from '@/components/filter-chip';
 import { useNavigationBarSpace } from '@/components/navigation-bar';
 import { useProfile } from '@/components/profile-provider';
+import { SelectionMark } from '@/components/selection-mark';
 import { StockItemRow } from '@/components/stock-item-row';
+import { StockSelectionBar } from '@/components/stock-selection-bar';
 import { getErrorMessage } from '@/lib/api';
 import { COLORS } from '@/lib/colors';
-import { countProducts } from '@/lib/format';
-import { getStorages, listStock, matchesSearch } from '@/lib/stock';
+import { countProducts, plural } from '@/lib/format';
+import {
+  getStorages,
+  listStock,
+  matchesSearch,
+  removeStockItems,
+} from '@/lib/stock';
 import type { StockItem } from '@/lib/stock';
+import { useAndroidBack } from '@/lib/use-android-back';
 import { KeyboardSpace } from '@/components/keyboard-space';
 
 type StorageFilter = 'ALL' | 'FRESH' | 'FREEZER' | 'PANTRY';
@@ -74,6 +84,13 @@ export default function StockScreen(): ReactElement {
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
+  /** Identifiants des produits cochés, `null` hors sélection. */
+  const [selection, setSelection] = useState<ReadonlySet<string> | null>(null);
+  const [isConfirming, setIsConfirming] = useState<boolean>(false);
+  const [isRemoving, setIsRemoving] = useState<boolean>(false);
+  const [removalError, setRemovalError] = useState<string | null>(null);
+  const isSelecting: boolean = selection !== null;
+
   const loadStock = useCallback(async (): Promise<void> => {
     try {
       setItems(await listStock());
@@ -88,6 +105,13 @@ export default function StockScreen(): ReactElement {
     useCallback((): void => {
       void loadStock();
     }, [loadStock]),
+  );
+
+  const cancelSelection = useCallback((): void => setSelection(null), []);
+  useAndroidBack(isSelecting, cancelSelection);
+  // Quitter l'écran annule aussi la sélection.
+  useFocusEffect(
+    useCallback((): (() => void) => cancelSelection, [cancelSelection]),
   );
 
   const refresh = async (): Promise<void> => {
@@ -118,6 +142,60 @@ export default function StockScreen(): ReactElement {
     storage !== 'ALL' ||
     activeCategory !== null ||
     isFavoriteOnly;
+
+  // Un produit disparu du stock entre-temps ne compte plus.
+  const selectedItems: StockItem[] = allItems.filter(
+    ({ product }: StockItem): boolean => selection?.has(product.id) ?? false,
+  );
+  const hiddenCount: number = selectedItems.filter(
+    (item: StockItem): boolean => !visibleItems.includes(item),
+  ).length;
+  const areAllSelected: boolean = visibleItems.every(
+    ({ product }: StockItem): boolean => selection?.has(product.id) ?? false,
+  );
+
+  const setSelected = (changed: StockItem[], isSelected: boolean): void => {
+    const next = new Set<string>(selection);
+    for (const { product } of changed) {
+      if (isSelected) next.add(product.id);
+      else next.delete(product.id);
+    }
+    setSelection(next);
+  };
+
+  const openConfirmation = (): void => {
+    setRemovalError(null);
+    setIsConfirming(true);
+  };
+
+  const removeSelection = async (): Promise<void> => {
+    setIsRemoving(true);
+    setRemovalError(null);
+    try {
+      await removeStockItems(selectedItems);
+      setItems(
+        allItems.filter(
+          (item: StockItem): boolean => !selectedItems.includes(item),
+        ),
+      );
+      setIsConfirming(false);
+      cancelSelection();
+      void loadStock();
+    } catch (removeError) {
+      setRemovalError(getErrorMessage(removeError));
+    } finally {
+      setIsRemoving(false);
+    }
+  };
+
+  const getRemovalDescription = (): string => {
+    const count: number = selectedItems.length;
+    const hidden: string =
+      hiddenCount === 0
+        ? ''
+        : ` ${plural(hiddenCount, 'Un de ces produits est masqué', `${hiddenCount} de ces produits sont masqués`)} par vos filtres.`;
+    return `${plural(count, 'Ce produit sera retiré', 'Ces produits seront retirés')} de votre stock.${hidden} Vous ne pourrez pas annuler.`;
+  };
 
   const clearFilters = (): void => {
     setSearch('');
@@ -212,7 +290,7 @@ export default function StockScreen(): ReactElement {
             </View>
           </ScrollView>
 
-          <View className="flex-row gap-2">
+          <View className="flex-row flex-wrap gap-2">
             <Button
               label={activeCategory === null ? 'Filtres' : 'Filtres (1)'}
               icon={SlidersHorizontal}
@@ -243,6 +321,32 @@ export default function StockScreen(): ReactElement {
                 Favoris
               </Text>
             </Pressable>
+            {visibleItems.length > 0 &&
+              (isSelecting ? (
+                <Pressable
+                  accessibilityLabel="Tout sélectionner"
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: areAllSelected }}
+                  onPress={(): void =>
+                    setSelected(visibleItems, !areAllSelected)
+                  }
+                  className="h-11 flex-row items-center gap-2 rounded-md border border-neutral-300 bg-surface px-3 active:bg-neutral-100"
+                >
+                  <SelectionMark isSelected={areAllSelected} />
+                  <Text className="font-sans-medium text-sm text-neutral-900">
+                    Tout sélectionner
+                  </Text>
+                </Pressable>
+              ) : (
+                <Button
+                  label="Supprimer des produits"
+                  icon={Trash2}
+                  variant="secondary"
+                  isIconOnly
+                  onPress={(): void => setSelection(new Set<string>())}
+                  className="ml-auto"
+                />
+              ))}
           </View>
 
           {areFiltersOpen && (
@@ -339,7 +443,10 @@ export default function StockScreen(): ReactElement {
         onRefresh={refresh}
         refreshing={isRefreshing}
         className="flex-1 bg-canvas"
-        contentContainerStyle={{ padding: 16, paddingBottom: bottomSpace }}
+        contentContainerStyle={{
+          padding: 16,
+          paddingBottom: isSelecting ? 16 : bottomSpace,
+        }}
         ListHeaderComponent={header}
         ListEmptyComponent={renderEmpty()}
         renderItem={({ item }: { item: StockItem }): ReactElement => (
@@ -347,15 +454,43 @@ export default function StockScreen(): ReactElement {
             <StockItemRow
               item={item}
               now={now}
-              onPress={(): void =>
+              isSelected={selection?.has(item.product.id)}
+              onPress={(): void => {
+                if (selection !== null) {
+                  setSelected([item], !selection.has(item.product.id));
+                  return;
+                }
                 router.push({
                   pathname: '/product/[id]',
                   params: { id: item.product.id },
-                })
-              }
+                });
+              }}
             />
           </View>
         )}
+      />
+      {isSelecting && (
+        <View
+          className="bg-canvas px-4 pt-2"
+          style={{ paddingBottom: bottomSpace }}
+        >
+          <StockSelectionBar
+            selectedCount={selectedItems.length}
+            onCancel={cancelSelection}
+            onRemove={openConfirmation}
+          />
+        </View>
+      )}
+      <ConfirmDialog
+        isOpen={isConfirming}
+        title={`Supprimer ${countProducts(selectedItems.length)} ?`}
+        description={getRemovalDescription()}
+        confirmLabel="Supprimer"
+        busyLabel="Suppression…"
+        isBusy={isRemoving}
+        error={removalError}
+        onConfirm={(): void => void removeSelection()}
+        onCancel={(): void => setIsConfirming(false)}
       />
     </KeyboardSpace>
   );

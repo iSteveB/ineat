@@ -6,6 +6,7 @@ import { Pressable, Text, View } from 'react-native';
 import { ExpiryBadge } from '@/components/expiry-badge';
 import { NutriScore } from '@/components/nutri-score';
 import { ProductImage } from '@/components/product-image';
+import { SelectionMark } from '@/components/selection-mark';
 import { COLORS } from '@/lib/colors';
 import {
   formatQuantity,
@@ -18,13 +19,16 @@ import type { Expiry, StockItem } from '@/lib/stock';
 interface StockItemRowProps {
   item: StockItem;
   now: Date;
+  /** Coché ou non pendant une sélection, absent le reste du temps. */
+  isSelected?: boolean;
   onPress: () => void;
 }
 
-/** Un produit du stock, qui ouvre sa fiche. */
+/** Un produit du stock, qui ouvre sa fiche ou se coche. */
 export function StockItemRow({
   item,
   now,
+  isSelected,
   onPress,
 }: StockItemRowProps): ReactElement {
   const { name, brand, imageUrl, nutriscore } = item.product;
@@ -45,7 +49,10 @@ export function StockItemRow({
 
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={isSelected === undefined ? 'button' : 'checkbox'}
+      accessibilityState={
+        isSelected === undefined ? undefined : { checked: isSelected }
+      }
       onPress={onPress}
       accessibilityLabel={[
         name,
@@ -56,8 +63,9 @@ export function StockItemRow({
       ]
         .filter(Boolean)
         .join(', ')}
-      className="card flex-row items-center gap-3 p-3 active:bg-neutral-50"
+      className={`card flex-row items-center gap-3 p-3 active:bg-neutral-50 ${isSelected ? 'border-accent-600' : ''}`}
     >
+      {isSelected !== undefined && <SelectionMark isSelected={isSelected} />}
       <ProductImage
         imageUrl={imageUrl}
         categorySlug={item.product.category?.slug}

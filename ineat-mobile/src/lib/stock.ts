@@ -135,6 +135,17 @@ export const removeStockLot = async (lotId: string): Promise<void> => {
   await requestApi(`/inventory/${lotId}`, { method: 'DELETE' });
 };
 
+/** Retire des produits entiers, avec tous leurs achats. */
+export const removeStockItems = async (items: StockItem[]): Promise<void> => {
+  const ids: string[] = items.flatMap(({ lots }: StockItem): string[] =>
+    lots.map(({ id }: StockLot): string => id),
+  );
+  await requestApi('/inventory/bulk', {
+    method: 'DELETE',
+    body: JSON.stringify({ ids }),
+  });
+};
+
 export const setFavorite = async (
   itemId: string,
   isFavorite: boolean,
