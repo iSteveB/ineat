@@ -3,14 +3,16 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import type { OpenFoodFactsInvoiceEnrichmentService } from '../../invoice/services/openfoodfacts-invoice-enrichment.service';
+import { WITHOUT_NUTRIENTS } from '../../openfoodfacts/openfoodfacts-nutrients';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { BarcodeLookupService } from './barcode-lookup.service';
 
 describe('BarcodeLookupService', () => {
   const findFirst = jest.fn();
+  const updateMany = jest.fn();
   const lookupBarcode = jest.fn();
   const service = new BarcodeLookupService(
-    { product: { findFirst } } as unknown as PrismaService,
+    { product: { findFirst, updateMany } } as unknown as PrismaService,
     { lookupBarcode } as unknown as OpenFoodFactsInvoiceEnrichmentService,
   );
 
@@ -29,6 +31,7 @@ describe('BarcodeLookupService', () => {
       nutriscore: 'B',
       ecoscore: null,
       novascore: null,
+      nutrients: { energy: 65 },
       Category: { slug: 'produits-laitiers' },
     });
 
@@ -42,6 +45,54 @@ describe('BarcodeLookupService', () => {
       storageLocation: 'Réfrigérateur',
     });
     expect(lookupBarcode).not.toHaveBeenCalled();
+  });
+
+  it.each([[null], [{}]])(
+    'completes a known product whose values are %j',
+    async (nutrients) => {
+      findFirst.mockResolvedValue({
+        id: 'product-1',
+        barcode: '3017624010701',
+        name: 'Lait entier',
+        unitType: 'L',
+        nutrients,
+        Category: { slug: 'produits-laitiers' },
+      });
+      lookupBarcode.mockResolvedValue({
+        status: 'FOUND',
+        data: { nutrients: { energy: 65, fiber: 0 } },
+      });
+
+      const { product } = await service.lookup('3017624010701');
+      await new Promise(setImmediate);
+
+      expect(product?.isKnown).toBe(true);
+      expect(updateMany).toHaveBeenCalledWith({
+        where: { id: 'product-1', ...WITHOUT_NUTRIENTS },
+        data: {
+          nutrients: { energy: 65, fiber: 0 },
+          updatedAt: expect.any(Date),
+        },
+      });
+    },
+  );
+
+  it('still returns a known product when its values cannot be found', async () => {
+    findFirst.mockResolvedValue({
+      id: 'product-1',
+      barcode: '3017624010701',
+      name: 'Lait entier',
+      unitType: 'L',
+      nutrients: null,
+      Category: { slug: 'produits-laitiers' },
+    });
+    lookupBarcode.mockRejectedValue(new Error('offline'));
+
+    const { product } = await service.lookup('3017624010701');
+    await new Promise(setImmediate);
+
+    expect(product?.name).toBe('Lait entier');
+    expect(updateMany).not.toHaveBeenCalled();
   });
 
   it('prefills an Open Food Facts product from its canonical tags', async () => {

@@ -30,7 +30,8 @@
     "prisma:migrate:prod": "NODE_ENV=production prisma migrate deploy",
     "prisma:seed": "NODE_ENV=development prisma db seed",
     "prisma:reset": "NODE_ENV=development prisma migrate reset --force",
-    "openfoodfacts:import": "tsx src/openfoodfacts/import-openfoodfacts.ts"
+    "openfoodfacts:import": "tsx src/openfoodfacts/import-openfoodfacts.ts",
+    "nutrition:backfill": "tsx src/openfoodfacts/backfill-product-nutrients.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

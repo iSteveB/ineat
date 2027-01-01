@@ -14,6 +14,7 @@ import {
   LocalOpenFoodFactsProduct,
   OpenFoodFactsLocalRepository,
 } from '../../openfoodfacts/openfoodfacts-local.repository';
+import { mapOpenFoodFactsNutrients } from '../../openfoodfacts/openfoodfacts-nutrients';
 
 interface OpenFoodFactsProductResponse {
   status?: number;
@@ -511,7 +512,7 @@ export class OpenFoodFactsInvoiceEnrichmentService {
         product.ingredients_text ??
         product.ingredients_text_en ??
         null,
-      nutrients: this.mapNutrients(product.nutriments),
+      nutrients: mapOpenFoodFactsNutrients(product.nutriments),
       completeness: product.completeness ?? null,
       raw,
     }) as InvoiceExternalProductData;
@@ -549,51 +550,6 @@ export class OpenFoodFactsInvoiceEnrichmentService {
           | 'GROUP_3'
           | 'GROUP_4')
       : null;
-  }
-
-  private mapNutrients(
-    nutriments?: Record<string, unknown>,
-  ): InvoiceExternalProductData['nutrients'] {
-    if (!nutriments) {
-      return null;
-    }
-
-    const nutrients = this.pruneUndefined({
-      energy: this.getNutrient(nutriments, [
-        'energy-kcal_100g',
-        'energy_kcal_100g',
-      ]),
-      carbohydrates: this.getNutrient(nutriments, ['carbohydrates_100g']),
-      sugars: this.getNutrient(nutriments, ['sugars_100g']),
-      proteins: this.getNutrient(nutriments, ['proteins_100g']),
-      fats: this.getNutrient(nutriments, ['fat_100g']),
-      saturatedFats: this.getNutrient(nutriments, ['saturated-fat_100g']),
-      fiber: this.getNutrient(nutriments, ['fiber_100g']),
-      salt: this.getNutrient(nutriments, ['salt_100g']),
-    }) as NonNullable<InvoiceExternalProductData['nutrients']>;
-
-    return Object.keys(nutrients).length > 0 ? nutrients : null;
-  }
-
-  private getNutrient(
-    nutriments: Record<string, unknown>,
-    keys: string[],
-  ): number | undefined {
-    for (const key of keys) {
-      const value = nutriments[key];
-      const numericValue =
-        typeof value === 'number'
-          ? value
-          : typeof value === 'string'
-            ? Number(value)
-            : NaN;
-
-      if (Number.isFinite(numericValue)) {
-        return numericValue;
-      }
-    }
-
-    return undefined;
   }
 
   private mergeSuggestedEans(

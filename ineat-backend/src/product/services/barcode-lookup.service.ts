@@ -1,11 +1,13 @@
 import {
   BadRequestException,
   Injectable,
+  Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { UnitType } from '../../inventory/dto/add-manual-product.dto';
 import { suggestInvoiceStorageLocation } from '../../invoice/services/invoice-product-classification';
 import { OpenFoodFactsInvoiceEnrichmentService } from '../../invoice/services/openfoodfacts-invoice-enrichment.service';
+import { WITHOUT_NUTRIENTS } from '../../openfoodfacts/openfoodfacts-nutrients';
 import { PrismaService } from '../../prisma/prisma.service';
 import { BarcodeLookupDto, BarcodeProductDto } from '../dto/barcode-lookup.dto';
 import { suggestProductCategory } from '../product-category-suggestion';
@@ -16,6 +18,8 @@ import { suggestProductCategory } from '../product-category-suggestion';
  */
 @Injectable()
 export class BarcodeLookupService {
+  private readonly logger = new Logger(BarcodeLookupService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly openFoodFacts: OpenFoodFactsInvoiceEnrichmentService,
@@ -81,6 +85,11 @@ export class BarcodeLookupService {
     });
     if (!product) return null;
 
+    if (product.barcode && !this.hasNutrients(product.nutrients)) {
+      // Sans attendre : la fiche se complète pendant que l'écran s'affiche.
+      void this.completeNutrients(product.id, product.barcode);
+    }
+
     return {
       barcode: product.barcode ?? barcodes[0],
       isKnown: true,
@@ -100,6 +109,30 @@ export class BarcodeLookupService {
       ingredients: null,
       nutrients: null,
     };
+  }
+
+  private hasNutrients(nutrients: unknown): boolean {
+    return (
+      typeof nutrients === 'object' &&
+      nutrients !== null &&
+      Object.keys(nutrients).length > 0
+    );
+  }
+
+  private async completeNutrients(id: string, barcode: string): Promise<void> {
+    try {
+      const { data } = await this.openFoodFacts.lookupBarcode(barcode);
+      if (!data?.nutrients) return;
+
+      await this.prisma.product.updateMany({
+        where: { id, ...WITHOUT_NUTRIENTS },
+        data: { nutrients: data.nutrients, updatedAt: new Date() },
+      });
+    } catch (error) {
+      this.logger.warn(
+        `Valeurs nutritionnelles non complétées : ${error instanceof Error ? error.message : 'UNKNOWN_ERROR'}`,
+      );
+    }
   }
 
   /** Les étiquettes traduites en français ne servent pas à classer. */
