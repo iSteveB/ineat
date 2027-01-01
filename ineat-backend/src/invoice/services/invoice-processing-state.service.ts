@@ -33,6 +33,9 @@ const STAGE_PROGRESS: Record<InvoiceProcessingStage, number> = {
   VALIDATED: 100,
 };
 
+/** `durationMs` is a 32-bit column: about 24 days. An invoice can wait longer. */
+const MAX_DURATION_MS = 2_147_483_647;
+
 interface TransitionOptions {
   attempt?: number;
   errorCode?: string | null;
@@ -76,7 +79,10 @@ export class InvoiceProcessingStateService {
 
     const now = new Date();
     const startedAt = invoice.stageStartedAt ?? invoice.updatedAt;
-    const durationMs = Math.max(0, now.getTime() - startedAt.getTime());
+    const durationMs = Math.min(
+      MAX_DURATION_MS,
+      Math.max(0, now.getTime() - startedAt.getTime()),
+    );
     const attempt = options.attempt ?? invoice.processingAttempt;
     const targetStatus = this.eventStatus(targetStage);
     const isTerminal = targetStatus !== InvoiceProcessingEventStatus.STARTED;

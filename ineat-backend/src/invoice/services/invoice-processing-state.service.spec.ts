@@ -71,6 +71,22 @@ describe('InvoiceProcessingStateService', () => {
     });
   });
 
+  it('accepte une facture laissée de côté pendant plusieurs mois', async () => {
+    const longAgo = new Date(Date.now() - 143 * 24 * 60 * 60 * 1000);
+    prisma.invoice.findUnique.mockResolvedValue({
+      id: 'invoice-1',
+      processingStage: InvoiceProcessingStage.READY_FOR_REVIEW,
+      processingAttempt: 1,
+      stageStartedAt: longAgo,
+      updatedAt: longAgo,
+    });
+
+    await service.transition('invoice-1', InvoiceProcessingStage.VALIDATED);
+
+    const [{ data }] = tx.invoiceProcessingEvent.updateMany.mock.calls[0];
+    expect(data.durationMs).toBe(2 ** 31 - 1);
+  });
+
   it('est idempotent lorsque la cible est déjà l’étape courante', async () => {
     prisma.invoice.findUnique.mockResolvedValue({
       id: 'invoice-1',
