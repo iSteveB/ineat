@@ -1635,7 +1635,7 @@ describe('InvoiceService', () => {
       });
       await expect(
         service.dismissInvoiceForUser('user-1', 'invoice-1'),
-      ).rejects.toThrow('Seule une facture analysée peut être écartée');
+      ).rejects.toThrow('Seule une facture analysée peut être supprimée');
     }
     expect(prisma.invoice.update).not.toHaveBeenCalled();
   });

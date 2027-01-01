@@ -196,15 +196,19 @@ export class CloudinaryService {
    * @returns Public ID (ex: 'avatars/user_123')
    */
   extractPublicId(url: string, preserveExtension = false): string {
+    if (preserveExtension) {
+      // A raw public_id is the whole path: its extension, if any, belongs to it.
+      const rawId = url.match(/\/upload\/(?:v\d+\/)?([^?#]+)/)?.[1];
+      if (!rawId) throw new BadRequestException('URL Cloudinary invalide');
+      return rawId;
+    }
+
     // URL format: https://res.cloudinary.com/{cloud_name}/image/upload/v{version}/{public_id}.{format}
     const matches = url.match(/\/upload\/(?:v\d+\/)?(.+)\.[^.]+$/);
     if (!matches || !matches[1]) {
       throw new BadRequestException('URL Cloudinary invalide');
     }
-    if (!preserveExtension) return matches[1];
-
-    const extension = url.match(/\.([^.?#/]+)(?:[?#].*)?$/)?.[1];
-    return extension ? `${matches[1]}.${extension}` : matches[1];
+    return matches[1];
   }
 
   /**

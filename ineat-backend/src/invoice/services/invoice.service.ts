@@ -982,7 +982,7 @@ export class InvoiceService {
     if (invoice.status === InvoiceStatus.VALIDATED) return;
     if (invoice.status !== InvoiceStatus.COMPLETED) {
       throw new BadRequestException(
-        'Seule une facture analysée peut être écartée',
+        'Seule une facture analysée peut être supprimée',
       );
     }
 

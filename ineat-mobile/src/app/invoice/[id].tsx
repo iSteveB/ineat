@@ -2,19 +2,15 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import CircleCheck from 'lucide-react-native/icons/circle-check';
 import Package from 'lucide-react-native/icons/package';
 import Plus from 'lucide-react-native/icons/plus';
+import Trash2 from 'lucide-react-native/icons/trash-2';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  SectionList,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, SectionList, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ErrorNotice } from '@/components/error-notice';
 import { InvoiceItemEditor } from '@/components/invoice-item-editor';
 import { InvoiceItemRow } from '@/components/invoice-item-row';
@@ -65,7 +61,10 @@ export default function InvoiceReviewScreen(): ReactElement {
   const [editedId, setEditedId] = useState<string | null>(null);
   const [searchingId, setSearchingId] = useState<string | null>(null);
   const [isAdding, setIsAdding] = useState<boolean>(false);
-  const [isDismissing, setIsDismissing] = useState<boolean>(false);
+  const [isConfirmOpen, setIsConfirmOpen] = useState<boolean>(false);
+  const [isRemoving, setIsRemoving] = useState<boolean>(false);
+  const [isRemoved, setIsRemoved] = useState<boolean>(false);
+  const [removalError, setRemovalError] = useState<string | null>(null);
   const [addedCount, setAddedCount] = useState<number>(0);
   const [error, setError] = useState<string | null>(null);
 
@@ -242,36 +241,25 @@ export default function InvoiceReviewScreen(): ReactElement {
     }
   };
 
-  const dismiss = async (): Promise<void> => {
-    setIsDismissing(true);
-    setError(null);
+  const removeList = async (): Promise<void> => {
+    setIsRemoving(true);
+    setRemovalError(null);
     try {
       await dismissInvoice(id);
       // Les corrections en attente n'ont plus d'utilité.
       if (saveTimerRef.current !== null) clearTimeout(saveTimerRef.current);
       pendingChangesRef.current.clear();
-      router.back();
-    } catch (dismissError) {
-      setError(getErrorMessage(dismissError));
-      setIsDismissing(false);
+      setError(null);
+      setIsConfirmOpen(false);
+      setIsRemoved(true);
+    } catch (removeError) {
+      setRemovalError(getErrorMessage(removeError));
+    } finally {
+      setIsRemoving(false);
     }
   };
 
-  const confirmDismissal = (count: number): void =>
-    Alert.alert(
-      'Écarter cette facture ?',
-      `${countProducts(count)} ${count === 1 ? 'ne sera pas ajouté' : 'ne seront pas ajoutés'} à votre stock ni à votre budget. Vous ne pourrez pas annuler.`,
-      [
-        { text: 'Annuler', style: 'cancel' },
-        {
-          text: 'Écarter',
-          style: 'destructive',
-          onPress: (): void => void dismiss(),
-        },
-      ],
-    );
-
-  const items: InvoiceItem[] = invoice?.items ?? [];
+  const items: InvoiceItem[] = isRemoved ? [] : (invoice?.items ?? []);
   const sections: ItemSection[] = [
     {
       title: 'À vérifier',
@@ -306,12 +294,15 @@ export default function InvoiceReviewScreen(): ReactElement {
         <BackLink label="Retour" />
         {items.length > 0 && (
           <Button
-            label={isDismissing ? 'Un instant…' : 'Écarter'}
+            label="Supprimer la liste"
+            icon={Trash2}
             variant="ghost"
             size="sm"
-            isBusy={isDismissing}
             isDisabled={isAdding}
-            onPress={(): void => confirmDismissal(items.length)}
+            onPress={(): void => {
+              setRemovalError(null);
+              setIsConfirmOpen(true);
+            }}
           />
         )}
       </View>
@@ -340,12 +331,14 @@ export default function InvoiceReviewScreen(): ReactElement {
               accessibilityRole="header"
               className="type-h2 text-center text-neutral-900"
             >
-              Vos courses sont rangées
+              {isRemoved ? 'Liste supprimée' : 'Vos courses sont rangées'}
             </Text>
             <Text className="text-center font-sans text-base text-neutral-700">
-              {addedCount === 0
-                ? 'Tous les produits de cette facture sont déjà traités.'
-                : `${countProducts(addedCount)} ${addedCount === 1 ? 'ajouté' : 'ajoutés'} à votre stock.`}
+              {isRemoved
+                ? 'Les produits qui restaient n’ont pas été ajoutés à votre stock.'
+                : addedCount === 0
+                  ? 'Tous les produits de cette facture sont déjà traités.'
+                  : `${countProducts(addedCount)} ${addedCount === 1 ? 'ajouté' : 'ajoutés'} à votre stock.`}
             </Text>
             <View className="mt-2 gap-3 self-stretch">
               <Button
@@ -407,7 +400,7 @@ export default function InvoiceReviewScreen(): ReactElement {
                   categories={categoryIds.has(item.id) ? categories : null}
                   isSelected={selectedIds.has(item.id)}
                   isSearching={searchingId === item.id}
-                  isDisabled={isAdding || isDismissing}
+                  isDisabled={isAdding}
                   onToggle={(): void =>
                     setSelected(item.id, !selectedIds.has(item.id))
                   }
@@ -437,12 +430,24 @@ export default function InvoiceReviewScreen(): ReactElement {
               }
               icon={Plus}
               isBusy={isAdding}
-              isDisabled={selectedIds.size === 0 || isDismissing}
+              isDisabled={selectedIds.size === 0}
               onPress={(): void => void addToStock()}
             />
           </View>
         </>
       )}
+
+      <ConfirmDialog
+        isOpen={isConfirmOpen}
+        title="Supprimer cette liste ?"
+        description={`${countProducts(items.length)} ${items.length === 1 ? 'ne sera pas ajouté' : 'ne seront pas ajoutés'} à votre stock ni à votre budget. Cette action est définitive.`}
+        confirmLabel="Supprimer la liste"
+        busyLabel="Suppression…"
+        isBusy={isRemoving}
+        error={removalError}
+        onConfirm={(): void => void removeList()}
+        onCancel={(): void => setIsConfirmOpen(false)}
+      />
 
       {editedItem !== undefined && (
         <InvoiceItemEditor

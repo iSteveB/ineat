@@ -185,12 +185,12 @@ export class InvoiceController {
   @Post(':id/dismiss')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
-    summary: 'Écarter une facture',
+    summary: 'Supprimer la liste de produits à ranger',
     description:
       "Clôt une facture analysée sans ajouter ses lignes restantes à l'inventaire.",
   })
   @ApiParam({ name: 'id', description: 'ID de la facture' })
-  @ApiResponse({ status: HttpStatus.NO_CONTENT, description: 'Facture écartée' })
+  @ApiResponse({ status: HttpStatus.NO_CONTENT, description: 'Liste supprimée' })
   @ApiResponse({
     status: HttpStatus.BAD_REQUEST,
     description: 'Facture en cours ou en échec',

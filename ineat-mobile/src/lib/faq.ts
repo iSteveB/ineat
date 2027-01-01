@@ -48,9 +48,9 @@ export const FAQ_SECTIONS: FaqSection[] = [
           'Dans Paramètres, ouvrez Factures drive, puis désactivez Recherche automatique. Vous pourrez toujours chercher vos factures vous-même. Délier mon compte, au même endroit, arrête tout.',
       },
       {
-        question: 'Comment écarter une facture ?',
+        question: 'Comment supprimer une liste de courses à ranger ?',
         answer:
-          'Ouvrez-la depuis Courses à ranger, puis touchez Écarter. Ses produits ne seront ajoutés ni à votre stock, ni à votre budget.',
+          'Ouvrez-la depuis Courses à ranger, puis touchez Supprimer la liste. Ses produits ne seront ajoutés ni à votre stock, ni à votre budget.',
       },
     ],
   },
