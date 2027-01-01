@@ -66,6 +66,8 @@ export class InventoryController {
       imageUrl: product.imageUrl,
       ingredients: product.ingredients,
       nutrients: product.nutrients,
+      nutritionSource: product.nutritionSource,
+      nutritionSourceVersion: product.nutritionSourceVersion,
       category: product.Category
         ? {
             id: product.Category.id,

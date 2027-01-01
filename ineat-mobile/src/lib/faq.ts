@@ -50,7 +50,7 @@ export const FAQ_SECTIONS: FaqSection[] = [
       {
         question: 'Comment supprimer une liste de courses à ranger ?',
         answer:
-          'Ouvrez-la depuis Courses à ranger, puis touchez Supprimer la liste. Ses produits ne seront ajoutés ni à votre stock, ni à votre budget.',
+          'Ouvrez-la depuis Courses à ranger, puis touchez Supprimer. Ses produits ne seront ajoutés ni à votre stock, ni à votre budget.',
       },
     ],
   },

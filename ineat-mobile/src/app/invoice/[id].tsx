@@ -294,7 +294,7 @@ export default function InvoiceReviewScreen(): ReactElement {
         <BackLink label="Retour" />
         {items.length > 0 && (
           <Button
-            label="Supprimer la liste"
+            label="Supprimer"
             icon={Trash2}
             variant="ghost"
             size="sm"
@@ -441,7 +441,7 @@ export default function InvoiceReviewScreen(): ReactElement {
         isOpen={isConfirmOpen}
         title="Supprimer cette liste ?"
         description={`${countProducts(items.length)} ${items.length === 1 ? 'ne sera pas ajouté' : 'ne seront pas ajoutés'} à votre stock ni à votre budget. Cette action est définitive.`}
-        confirmLabel="Supprimer la liste"
+        confirmLabel="Supprimer"
         busyLabel="Suppression…"
         isBusy={isRemoving}
         error={removalError}

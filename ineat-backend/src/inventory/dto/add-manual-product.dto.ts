@@ -45,6 +45,12 @@ export enum Novascore {
   GROUP_4 = 'GROUP_4', // Nova group 4 - Aliments ultra-transformés
 }
 
+/** Keeps zero, a real nutritional value ("0 g of sugars"). */
+const toOptionalNumber = ({ value }: { value: unknown }): number | undefined =>
+  value === undefined || value === null || value === ''
+    ? undefined
+    : Number.parseFloat(String(value));
+
 export class NutritionalInfoDto {
   @ApiPropertyOptional({
     description: 'Énergie pour 100g/100ml (en kcal)',
@@ -53,7 +59,7 @@ export class NutritionalInfoDto {
   })
   @IsOptional()
   @IsNumber({}, { message: "L'énergie doit être un nombre valide" })
-  @Transform(({ value }) => (value ? parseFloat(value) : undefined))
+  @Transform(toOptionalNumber)
   @Min(0, { message: "L'énergie ne peut pas être négative" })
   energy?: number;
 
@@ -64,7 +70,7 @@ export class NutritionalInfoDto {
   })
   @IsOptional()
   @IsNumber({}, { message: 'Les glucides doivent être un nombre valide' })
-  @Transform(({ value }) => (value ? parseFloat(value) : undefined))
+  @Transform(toOptionalNumber)
   @Min(0, { message: 'Les glucides ne peuvent pas être négatifs' })
   carbohydrates?: number;
 
@@ -75,7 +81,7 @@ export class NutritionalInfoDto {
   })
   @IsOptional()
   @IsNumber({}, { message: 'Les sucres doivent être un nombre valide' })
-  @Transform(({ value }) => (value ? parseFloat(value) : undefined))
+  @Transform(toOptionalNumber)
   @Min(0, { message: 'Les sucres ne peuvent pas être négatifs' })
   sugars?: number;
 
@@ -86,7 +92,7 @@ export class NutritionalInfoDto {
   })
   @IsOptional()
   @IsNumber({}, { message: 'Les protéines doivent être un nombre valide' })
-  @Transform(({ value }) => (value ? parseFloat(value) : undefined))
+  @Transform(toOptionalNumber)
   @Min(0, { message: 'Les protéines ne peuvent pas être négatives' })
   proteins?: number;
 
@@ -97,7 +103,7 @@ export class NutritionalInfoDto {
   })
   @IsOptional()
   @IsNumber({}, { message: 'Les lipides doivent être un nombre valide' })
-  @Transform(({ value }) => (value ? parseFloat(value) : undefined))
+  @Transform(toOptionalNumber)
   @Min(0, { message: 'Les lipides ne peuvent pas être négatifs' })
   fats?: number;
 
@@ -111,7 +117,7 @@ export class NutritionalInfoDto {
     {},
     { message: 'Les graisses saturées doivent être un nombre valide' },
   )
-  @Transform(({ value }) => (value ? parseFloat(value) : undefined))
+  @Transform(toOptionalNumber)
   @Min(0, { message: 'Les graisses saturées ne peuvent pas être négatives' })
   saturatedFats?: number;
 
@@ -122,7 +128,7 @@ export class NutritionalInfoDto {
   })
   @IsOptional()
   @IsNumber({}, { message: 'Les fibres doivent être un nombre valide' })
-  @Transform(({ value }) => (value ? parseFloat(value) : undefined))
+  @Transform(toOptionalNumber)
   @Min(0, { message: 'Les fibres ne peuvent pas être négatives' })
   fiber?: number;
 
@@ -133,7 +139,7 @@ export class NutritionalInfoDto {
   })
   @IsOptional()
   @IsNumber({}, { message: 'Le sel doit être un nombre valide' })
-  @Transform(({ value }) => (value ? parseFloat(value) : undefined))
+  @Transform(toOptionalNumber)
   @Min(0, { message: 'Le sel ne peut pas être négatif' })
   salt?: number;
 }

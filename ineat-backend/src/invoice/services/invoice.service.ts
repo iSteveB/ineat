@@ -1374,6 +1374,8 @@ export class InvoiceService {
 
     const externalProductData = this.getInvoiceExternalProductData(item);
     const ciqualSource = this.ciqualReferenceService.source();
+    // The source describes the values kept, and the label wins over the average.
+    const usesCiqual = !!item.ciqualCode && !externalProductData?.nutrients;
     const productName =
       this.getNonEmptyString(externalProductData?.name) ?? item.detectedName;
 
@@ -1394,10 +1396,8 @@ export class InvoiceService {
           this.getNonEmptyString(externalProductData?.barcode) ?? barcode,
         ciqualCode: item.ciqualCode,
         ciqualName: item.ciqualName,
-        nutritionSource: item.ciqualCode ? ciqualSource.name : undefined,
-        nutritionSourceVersion: item.ciqualCode
-          ? ciqualSource.version
-          : undefined,
+        nutritionSource: usesCiqual ? ciqualSource.name : undefined,
+        nutritionSourceVersion: usesCiqual ? ciqualSource.version : undefined,
         nutrients:
           (externalProductData?.nutrients ?? item.ciqualNutrients)
             ? ((externalProductData?.nutrients ??
@@ -1482,6 +1482,10 @@ export class InvoiceService {
     if (externalProductData?.nutrients) {
       updateData.nutrients =
         externalProductData.nutrients as Prisma.InputJsonValue;
+      if (product.nutritionSource) {
+        updateData.nutritionSource = null;
+        updateData.nutritionSourceVersion = null;
+      }
     } else if (item.ciqualCode && item.ciqualNutrients) {
       const ciqualSource = this.ciqualReferenceService.source();
       updateData.ciqualCode = item.ciqualCode;

@@ -11,6 +11,23 @@ export const NO_STORAGE_LABEL = 'Sans rangement';
 
 const StorageSchema = z.string().transform(toStorageLabel).nullish();
 
+// Une valeur illisible est ignorée, sans bloquer tout le stock.
+const NutrientSchema = z.number().nullish().catch(null);
+const NutrientsSchema = z
+  .object({
+    energy: NutrientSchema,
+    fats: NutrientSchema,
+    saturatedFats: NutrientSchema,
+    carbohydrates: NutrientSchema,
+    sugars: NutrientSchema,
+    fiber: NutrientSchema,
+    proteins: NutrientSchema,
+    salt: NutrientSchema,
+  })
+  .nullish()
+  .catch(null);
+export type Nutrients = NonNullable<z.infer<typeof NutrientsSchema>>;
+
 /** Un achat du produit, avec sa propre date et son propre rangement. */
 const StockLotSchema = z.object({
   id: z.string(),
@@ -43,6 +60,9 @@ const StockItemSchema = z.object({
     novascore: z.string().nullish(),
     ingredients: z.string().nullish(),
     imageUrl: z.string().nullish(),
+    nutrients: NutrientsSchema,
+    nutritionSource: z.string().nullish(),
+    nutritionSourceVersion: z.string().nullish(),
     category: z.object({ slug: z.string(), name: z.string() }).nullish(),
   }),
 });

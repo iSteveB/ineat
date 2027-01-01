@@ -26,6 +26,7 @@ import { EmptyState } from '@/components/empty-state';
 import { ErrorNotice } from '@/components/error-notice';
 import { ExpiryBadge } from '@/components/expiry-badge';
 import { NutriScore } from '@/components/nutri-score';
+import { NutritionCard } from '@/components/nutrition-card';
 import { ProductImage } from '@/components/product-image';
 import { ScoreRow } from '@/components/score-row';
 import { StockLotEditor } from '@/components/stock-lot-editor';
@@ -372,6 +373,8 @@ export default function ProductScreen(): ReactElement {
             score={product.novascore}
           />
         </WidgetCard>
+
+        <NutritionCard product={product} />
 
         {product.ingredients ? (
           <WidgetCard
