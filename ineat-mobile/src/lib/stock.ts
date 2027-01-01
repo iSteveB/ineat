@@ -35,6 +35,7 @@ const StockLotSchema = z.object({
   expiryDate: z.string().nullish(),
   expiryDateSource: z.string().nullish(),
   purchaseDate: z.string(),
+  createdAt: z.string(),
   purchasePrice: z.number().nullish(),
   storageLocation: StorageSchema,
   notes: z.string().nullish(),
@@ -262,4 +263,30 @@ export const matchesSearch = (item: StockItem, search: string): boolean => {
   return toSearchText(search)
     .split(/\s+/)
     .every((word: string): boolean => text.includes(word));
+};
+
+export type StockSort = 'EXPIRY' | 'RECENT' | 'NAME_ASC' | 'NAME_DESC';
+
+/** Date du dernier achat ajouté ; les dates ISO se comparent comme du texte. */
+const getLastAdded = ({ lots }: StockItem): string =>
+  lots.reduce(
+    (latest: string, { createdAt }: StockLot): string =>
+      createdAt > latest ? createdAt : latest,
+    '',
+  );
+
+const compareNames = (first: StockItem, second: StockItem): number =>
+  first.product.name.localeCompare(second.product.name, 'fr', {
+    numeric: true,
+    sensitivity: 'base',
+  });
+
+/** Copie triée. Le backend range déjà le stock par date de péremption. */
+export const sortStock = (items: StockItem[], sort: StockSort): StockItem[] => {
+  if (sort === 'EXPIRY') return items;
+  return [...items].sort((first: StockItem, second: StockItem): number => {
+    if (sort === 'NAME_ASC') return compareNames(first, second);
+    if (sort === 'NAME_DESC') return compareNames(second, first);
+    return getLastAdded(second).localeCompare(getLastAdded(first));
+  });
 };

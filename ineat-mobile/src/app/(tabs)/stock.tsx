@@ -1,5 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import type { LucideIcon } from 'lucide-react-native';
+import ArrowUpDown from 'lucide-react-native/icons/arrow-up-down';
 import Heart from 'lucide-react-native/icons/heart';
 import Package from 'lucide-react-native/icons/package';
 import Plus from 'lucide-react-native/icons/plus';
@@ -40,8 +41,9 @@ import {
   listStock,
   matchesSearch,
   removeStockItems,
+  sortStock,
 } from '@/lib/stock';
-import type { StockItem } from '@/lib/stock';
+import type { StockItem, StockSort } from '@/lib/stock';
 import { useAndroidBack } from '@/lib/use-android-back';
 import { KeyboardSpace } from '@/components/keyboard-space';
 
@@ -52,6 +54,13 @@ const FILTERS: { id: StorageFilter; label: string; icon: LucideIcon }[] = [
   { id: 'FRESH', label: 'Frais', icon: Refrigerator },
   { id: 'FREEZER', label: 'Surgelé', icon: Snowflake },
   { id: 'PANTRY', label: 'Épicerie', icon: ShoppingBasket },
+];
+
+const SORTS: { id: StockSort; label: string }[] = [
+  { id: 'EXPIRY', label: 'DLC' },
+  { id: 'RECENT', label: 'Ajout récent' },
+  { id: 'NAME_ASC', label: 'A-Z' },
+  { id: 'NAME_DESC', label: 'Z-A' },
 ];
 
 /** Tout ce qui n'est ni au frais ni surgelé compte comme de l'épicerie. */
@@ -80,7 +89,8 @@ export default function StockScreen(): ReactElement {
   const [storage, setStorage] = useState<StorageFilter>('ALL');
   const [category, setCategory] = useState<string | null>(null);
   const [isFavoriteOnly, setIsFavoriteOnly] = useState<boolean>(false);
-  const [areFiltersOpen, setAreFiltersOpen] = useState<boolean>(false);
+  const [sort, setSort] = useState<StockSort>('EXPIRY');
+  const [openPanel, setOpenPanel] = useState<'FILTERS' | 'SORT' | null>(null);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -128,7 +138,7 @@ export default function StockScreen(): ReactElement {
   )
     ? category
     : null;
-  const visibleItems: StockItem[] = allItems.filter(
+  const matchingItems: StockItem[] = allItems.filter(
     (item: StockItem): boolean =>
       matchesSearch(item, search.trim()) &&
       (storage === 'ALL' ||
@@ -137,6 +147,7 @@ export default function StockScreen(): ReactElement {
         item.product.category?.slug === activeCategory) &&
       (!isFavoriteOnly || item.isFavorite),
   );
+  const visibleItems: StockItem[] = sortStock(matchingItems, sort);
   const isFiltered: boolean =
     search.trim() !== '' ||
     storage !== 'ALL' ||
@@ -197,6 +208,13 @@ export default function StockScreen(): ReactElement {
     return `${plural(count, 'Ce produit sera retiré', 'Ces produits seront retirés')} de votre stock.${hidden} Vous ne pourrez pas annuler.`;
   };
 
+  const togglePanel = (panel: 'FILTERS' | 'SORT'): void =>
+    setOpenPanel(openPanel === panel ? null : panel);
+
+  const sortLabel: string | undefined = SORTS.find(
+    ({ id }): boolean => id === sort,
+  )?.label;
+
   const clearFilters = (): void => {
     setSearch('');
     setStorage('ALL');
@@ -226,6 +244,7 @@ export default function StockScreen(): ReactElement {
             className="font-sans text-sm text-neutral-600"
           >
             {getCountLabel()}
+            {allItems.length > 0 && ` · Tri : ${sortLabel}`}
           </Text>
         )}
       </View>
@@ -295,14 +314,20 @@ export default function StockScreen(): ReactElement {
               label={activeCategory === null ? 'Filtres' : 'Filtres (1)'}
               icon={SlidersHorizontal}
               variant="secondary"
-              onPress={(): void => setAreFiltersOpen(!areFiltersOpen)}
+              onPress={(): void => togglePanel('FILTERS')}
+            />
+            <Button
+              label="Trier"
+              icon={ArrowUpDown}
+              variant="secondary"
+              onPress={(): void => togglePanel('SORT')}
             />
             <Pressable
               accessibilityLabel="Favoris"
               accessibilityRole="switch"
               accessibilityState={{ checked: isFavoriteOnly }}
               onPress={(): void => setIsFavoriteOnly(!isFavoriteOnly)}
-              className={`h-11 flex-row items-center gap-2 rounded-md border px-5 shadow-xs ${
+              className={`size-11 items-center justify-center rounded-md border shadow-xs ${
                 isFavoriteOnly
                   ? 'border-danger-600 bg-danger-50'
                   : 'border-neutral-300 bg-surface active:bg-neutral-100'
@@ -313,13 +338,6 @@ export default function StockScreen(): ReactElement {
                 color={isFavoriteOnly ? COLORS.danger700 : COLORS.neutral900}
                 fill={isFavoriteOnly ? COLORS.danger700 : 'none'}
               />
-              <Text
-                className={`font-sans-medium text-base ${
-                  isFavoriteOnly ? 'text-danger-700' : 'text-neutral-900'
-                }`}
-              >
-                Favoris
-              </Text>
             </Pressable>
             {visibleItems.length > 0 &&
               (isSelecting ? (
@@ -349,7 +367,29 @@ export default function StockScreen(): ReactElement {
               ))}
           </View>
 
-          {areFiltersOpen && (
+          {openPanel === 'SORT' && (
+            <View className="card gap-3 p-4">
+              <Text className="font-sans-medium text-sm text-neutral-900">
+                Trier par
+              </Text>
+              <View
+                accessibilityLabel="Trier par"
+                accessibilityRole="radiogroup"
+                className="flex-row flex-wrap gap-2"
+              >
+                {SORTS.map(({ id, label }): ReactElement => (
+                  <FilterChip
+                    key={id}
+                    label={label}
+                    isActive={sort === id}
+                    onPress={(): void => setSort(id)}
+                  />
+                ))}
+              </View>
+            </View>
+          )}
+
+          {openPanel === 'FILTERS' && (
             <View className="card gap-3 p-4">
               <Text className="font-sans-medium text-sm text-neutral-900">
                 Catégorie de produit
