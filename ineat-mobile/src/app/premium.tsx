@@ -12,9 +12,9 @@ import {
   Pressable,
   ScrollView,
   Text,
-  useWindowDimensions,
   View,
 } from 'react-native';
+import type { LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BillingToggle } from '@/components/billing-toggle';
@@ -26,7 +26,6 @@ import { COLORS } from '@/lib/colors';
 import { getYearlyDiscount, isStoreConfigured } from '@/lib/purchases';
 import {
   canStartTrial,
-  getSubscriptionState,
   hasPaidPlan,
   PRICES,
   YEARLY_DISCOUNT,
@@ -34,13 +33,9 @@ import {
 import type { BillingInterval } from '@/lib/subscription';
 import { usePremiumCheckout } from '@/lib/use-premium-checkout';
 
-/** Hauteurs utiles à partir desquelles l'exemple tient avec les avantages. */
-const FULL_PREVIEW_HEIGHT = 755;
-const COMPACT_PREVIEW_HEIGHT = 705;
-/** La ligne « Restaurer mes achats ». */
-const STORE_LINKS_HEIGHT = 32;
-/** L'encadré qui rappelle où en est l'essai ou l'abonnement. */
-const NOTICE_HEIGHT = 84;
+/** Place nécessaire entre la croix et le prix pour montrer l'exemple. */
+const FULL_PREVIEW_HEIGHT = 460;
+const COMPACT_PREVIEW_HEIGHT = 416;
 
 const BENEFITS: { icon: LucideIcon; start: string; strong: string }[] = [
   {
@@ -76,7 +71,8 @@ interface CheckoutAction {
 export default function PremiumScreen(): ReactElement {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
+  // Mesurée : sur Android, la hauteur de la fenêtre exclut parfois les barres.
+  const [contentHeight, setContentHeight] = useState<number>(0);
   const {
     profile,
     offers,
@@ -105,15 +101,6 @@ export default function PremiumScreen(): ReactElement {
   const startFreeTrial = async (): Promise<void> => {
     if (await tryForFree()) router.replace('/parametres/abonnement');
   };
-
-  const usableHeight: number =
-    height -
-    insets.top -
-    insets.bottom -
-    (isStoreConfigured ? STORE_LINKS_HEIGHT : 0) -
-    (profile === null || getSubscriptionState(profile) === 'FREE'
-      ? 0
-      : NOTICE_HEIGHT);
 
   const getAction = (): CheckoutAction => {
     if (isAwaitingActivation) {
@@ -187,7 +174,7 @@ export default function PremiumScreen(): ReactElement {
   return (
     <View
       className="flex-1 bg-[#fefaf3]"
-      style={{ paddingTop: insets.top + 4, paddingBottom: insets.bottom + 16 }}
+      style={{ paddingTop: insets.top, paddingBottom: insets.bottom + 8 }}
     >
       <Pressable
         accessibilityLabel="Fermer"
@@ -202,11 +189,14 @@ export default function PremiumScreen(): ReactElement {
 
       <ScrollView
         className="flex-1"
-        contentContainerClassName="grow justify-evenly gap-5 px-5 pb-4"
+        contentContainerClassName="grow justify-evenly gap-4 px-5 pb-2"
+        onLayout={({ nativeEvent }: LayoutChangeEvent): void =>
+          setContentHeight(nativeEvent.layout.height)
+        }
       >
-        <View className="items-center gap-5">
-          {usableHeight >= COMPACT_PREVIEW_HEIGHT && (
-            <PremiumPreview isCompact={usableHeight < FULL_PREVIEW_HEIGHT} />
+        <View className="items-center gap-4">
+          {contentHeight >= COMPACT_PREVIEW_HEIGHT && (
+            <PremiumPreview isCompact={contentHeight < FULL_PREVIEW_HEIGHT} />
           )}
           <Text
             accessibilityRole="header"
@@ -216,10 +206,10 @@ export default function PremiumScreen(): ReactElement {
             <Text className="text-accent-600">Vos repas trouvés.</Text>
           </Text>
         </View>
-        <View className="gap-3.5">
+        <View className="gap-2">
           {BENEFITS.map(({ icon: Icon, start, strong }): ReactElement => (
             <View key={strong} className="flex-row items-center gap-4">
-              <View className="size-11 items-center justify-center rounded-md bg-accent-600">
+              <View className="size-10 items-center justify-center rounded-md bg-accent-600">
                 <Icon size={22} color={COLORS.surface} />
               </View>
               <Text className="flex-1 font-sans text-base text-neutral-900">
@@ -256,7 +246,12 @@ export default function PremiumScreen(): ReactElement {
         >
           <Text className="font-sans-bold">{price}</Text>, {hint}
         </Text>
-        {renderAction()}
+        {/* Hauteur réservée : le haut de l'écran ne bouge pas après le chargement. */}
+        <View
+          className={`justify-center gap-3 ${isStoreConfigured ? 'min-h-29' : 'min-h-21'}`}
+        >
+          {renderAction()}
+        </View>
       </View>
     </View>
   );
