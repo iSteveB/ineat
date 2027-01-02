@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import CircleCheck from 'lucide-react-native/icons/circle-check';
 import FileText from 'lucide-react-native/icons/file-text';
 import ListChecks from 'lucide-react-native/icons/list-checks';
@@ -13,6 +13,7 @@ import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
 import { CarrefourWebView } from '@/components/carrefour-web-view';
 import { ErrorNotice } from '@/components/error-notice';
+import { useProfile } from '@/components/profile-provider';
 import { getErrorMessage } from '@/lib/api';
 import { authClient } from '@/lib/auth-client';
 import { loadKnownInvoices } from '@/lib/carrefour';
@@ -74,6 +75,7 @@ export default function CarrefourScreen(): ReactElement {
   const insets = useSafeAreaInsets();
   const { data: session } = authClient.useSession();
   const userId: string | undefined = session?.user.id;
+  const { profile } = useProfile();
 
   const isMountedRef = useRef<boolean>(true);
   const [phase, setPhase] = useState<Phase>('loading');
@@ -185,6 +187,10 @@ export default function CarrefourScreen(): ReactElement {
     setVisit((current: number): number => current + 1);
     setPhase('opening');
   };
+
+  if (profile?.capabilities.canImportDrive === false) {
+    return <Redirect href="/premium" />;
+  }
 
   const isWorking: boolean =
     phase === 'loading' ||

@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react-native';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
+import Lock from 'lucide-react-native/icons/lock';
 import type { ReactElement } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -10,6 +11,8 @@ interface AddMethodCardProps {
   title: string;
   description: string;
   isRecommended?: boolean;
+  /** Réservée à Premium, que la personne n'a pas. */
+  isPremium?: boolean;
   /** Absent quand la méthode n'existe pas encore dans l'app. */
   onPress?: () => void;
 }
@@ -20,6 +23,7 @@ export function AddMethodCard({
   title,
   description,
   isRecommended = false,
+  isPremium = false,
   onPress,
 }: AddMethodCardProps): ReactElement {
   const isAvailable: boolean = onPress !== undefined;
@@ -31,7 +35,9 @@ export function AddMethodCard({
 
   return (
     <Pressable
-      accessibilityLabel={[title, tag, description].filter(Boolean).join(', ')}
+      accessibilityLabel={[title, tag, isPremium && 'Premium', description]
+        .filter(Boolean)
+        .join(', ')}
       accessibilityRole="button"
       accessibilityState={{ disabled: !isAvailable }}
       disabled={!isAvailable}
@@ -54,19 +60,31 @@ export function AddMethodCard({
       </View>
       <View className="flex-1 items-start">
         <Text className="type-h3 text-neutral-900">{title}</Text>
-        {tag !== null && (
-          <View
-            className={`mt-1 rounded-full px-2 py-0.5 ${
-              isAvailable ? 'bg-surface' : 'bg-neutral-100'
-            }`}
-          >
-            <Text
-              className={`font-sans-semibold text-xs ${
-                isAvailable ? 'text-accent-800' : 'text-neutral-700'
-              }`}
-            >
-              {tag}
-            </Text>
+        {(tag !== null || isPremium) && (
+          <View className="mt-1 flex-row flex-wrap gap-2">
+            {tag !== null && (
+              <View
+                className={`rounded-full px-2 py-0.5 ${
+                  isAvailable ? 'bg-surface' : 'bg-neutral-100'
+                }`}
+              >
+                <Text
+                  className={`font-sans-semibold text-xs ${
+                    isAvailable ? 'text-accent-800' : 'text-neutral-700'
+                  }`}
+                >
+                  {tag}
+                </Text>
+              </View>
+            )}
+            {isPremium && (
+              <View className="flex-row items-center gap-1 rounded-full bg-brand-100 px-2 py-0.5">
+                <Lock size={12} color={COLORS.brand800} />
+                <Text className="font-sans-semibold text-xs text-brand-800">
+                  Premium
+                </Text>
+              </View>
+            )}
           </View>
         )}
         <Text className="mt-1 font-sans text-sm text-neutral-700">

@@ -52,6 +52,7 @@ const ProfileSchema = z.object({
   preferences: DietaryPreferencesSchema.catch({ allergens: [], diets: [] }),
   capabilities: z.object({
     inventoryLimit: z.number(),
+    canImportDrive: z.boolean(),
     driveImportsRemaining: z.number(),
     canUseRecipes: z.boolean(),
     canGenerateAiRecipes: z.boolean(),

@@ -14,6 +14,8 @@ const ErrorResponseSchema = z.object({ message: z.string() });
 /** Erreur dont le message peut être montré tel quel. */
 export class ApiError extends Error {}
 export class ApiNetworkError extends ApiError {}
+/** Fonction absente de la formule en cours. */
+export class ApiForbiddenError extends ApiError {}
 
 export const getErrorMessage = (error: unknown): string =>
   error instanceof ApiError ? error.message : DEFAULT_ERROR;
@@ -57,7 +59,10 @@ export const requestApi = async (
   if (response.status === 401) throw new ApiError(SESSION_ERROR);
   if (!response.ok) {
     const error = ErrorResponseSchema.safeParse(body);
-    throw new ApiError(error.success ? error.data.message : DEFAULT_ERROR);
+    const message: string = error.success ? error.data.message : DEFAULT_ERROR;
+    throw response.status === 403
+      ? new ApiForbiddenError(message)
+      : new ApiError(message);
   }
   return body;
 };

@@ -111,6 +111,8 @@ export default function HomeScreen(): ReactElement {
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
+  const canImport: boolean | undefined = profile?.capabilities.canImportDrive;
+
   const loadData = useCallback(async (): Promise<void> => {
     try {
       const [stats, stock, recent, expiring, invoices, budget] =
@@ -119,7 +121,7 @@ export default function HomeScreen(): ReactElement {
           listStock(),
           listRecentItems(),
           listExpiringItems(),
-          listPendingInvoices(),
+          listPendingInvoices(canImport),
           // Le budget a sa propre carte : son échec ne bloque pas l'accueil.
           getCurrentBudget().catch((): undefined => undefined),
         ]);
@@ -136,7 +138,7 @@ export default function HomeScreen(): ReactElement {
     } catch (loadError) {
       setError(getErrorMessage(loadError));
     }
-  }, []);
+  }, [canImport]);
 
   useFocusEffect(
     useCallback((): void => {

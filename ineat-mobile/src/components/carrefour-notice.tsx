@@ -6,6 +6,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 import { Button } from '@/components/button';
 import { useCarrefour } from '@/components/carrefour-provider';
 import type { CarrefourNotice as Notice } from '@/components/carrefour-provider';
+import { useProfile } from '@/components/profile-provider';
 import { COLORS } from '@/lib/colors';
 
 interface NoticeContent {
@@ -37,7 +38,11 @@ const NOTICES: Record<Notice, NoticeContent> = {
 export function CarrefourNotice(): ReactElement | null {
   const router = useRouter();
   const { notice, hideNotice } = useCarrefour();
-  if (notice === null) return null;
+  const { profile } = useProfile();
+  // Sans Premium, se reconnecter à Carrefour ne servirait à rien.
+  if (notice === null || profile?.capabilities.canImportDrive === false) {
+    return null;
+  }
   const { title, description, actionLabel } = NOTICES[notice];
 
   return (

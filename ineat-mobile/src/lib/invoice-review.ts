@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { fetchApi, requestApi } from '@/lib/api';
+import { ApiForbiddenError, fetchApi, requestApi } from '@/lib/api';
 import { toStorageLabel } from '@/lib/storage-locations';
 
 const RELIABLE_CONFIDENCE = 0.75;
@@ -78,8 +78,21 @@ export interface InvoiceItemChanges {
   category?: string;
 }
 
-export const listPendingInvoices = (): Promise<PendingInvoice[]> =>
-  fetchApi(z.array(PendingInvoiceSchema), '/invoices/pending');
+/**
+ * Les factures sont réservées à Premium : sans lui, il n'y a rien à ranger.
+ * `canImport` est indéfini tant que le profil n'a pas été lu.
+ */
+export const listPendingInvoices = async (
+  canImport: boolean | undefined,
+): Promise<PendingInvoice[]> => {
+  if (canImport === false) return [];
+  try {
+    return await fetchApi(z.array(PendingInvoiceSchema), '/invoices/pending');
+  } catch (error) {
+    if (error instanceof ApiForbiddenError) return [];
+    throw error;
+  }
+};
 
 export const getInvoice = (id: string): Promise<Invoice> =>
   fetchApi(InvoiceSchema, `/invoices/${id}`);

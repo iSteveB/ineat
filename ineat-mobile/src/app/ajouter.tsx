@@ -11,6 +11,7 @@ import { AddMethodCard } from '@/components/add-method-card';
 import { BackLink } from '@/components/back-link';
 import { ErrorNotice } from '@/components/error-notice';
 import { PendingInvoiceList } from '@/components/pending-invoice-list';
+import { useProfile } from '@/components/profile-provider';
 import { getErrorMessage } from '@/lib/api';
 import { listPendingInvoices } from '@/lib/invoice-review';
 import type { PendingInvoice } from '@/lib/invoice-review';
@@ -18,17 +19,20 @@ import type { PendingInvoice } from '@/lib/invoice-review';
 export default function AddProductScreen(): ReactElement {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { profile } = useProfile();
+  const canImport: boolean | undefined = profile?.capabilities.canImportDrive;
+  const isImportLocked: boolean = canImport === false;
   const [invoices, setInvoices] = useState<PendingInvoice[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const loadInvoices = useCallback(async (): Promise<void> => {
     try {
-      setInvoices(await listPendingInvoices());
+      setInvoices(await listPendingInvoices(canImport));
       setError(null);
     } catch (loadError) {
       setError(getErrorMessage(loadError));
     }
-  }, []);
+  }, [canImport]);
 
   useFocusEffect(
     useCallback((): void => {
@@ -65,9 +69,16 @@ export default function AddProductScreen(): ReactElement {
         <AddMethodCard
           icon={FileText}
           title="Récupérer mes courses Carrefour"
-          description="InEat va chercher vos nouvelles factures dans votre compte Carrefour, pour tout ajouter d’un coup."
+          description={
+            isImportLocked
+              ? 'Ajoutez toutes vos courses d’un coup, depuis votre compte Carrefour. Disponible avec Premium.'
+              : 'InEat va chercher vos nouvelles factures dans votre compte Carrefour, pour tout ajouter d’un coup.'
+          }
           isRecommended
-          onPress={(): void => router.push('/carrefour')}
+          isPremium={isImportLocked}
+          onPress={(): void =>
+            router.push(isImportLocked ? '/premium' : '/carrefour')
+          }
         />
         <AddMethodCard
           icon={ScanLine}
