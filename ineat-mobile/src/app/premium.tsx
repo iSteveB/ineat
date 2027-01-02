@@ -9,7 +9,6 @@ import { useCallback, useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import {
   ActivityIndicator,
-  Image,
   Pressable,
   ScrollView,
   Text,
@@ -18,10 +17,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import basketImage from '@/assets/images/premium-basket.jpg';
 import { BillingToggle } from '@/components/billing-toggle';
 import { ErrorNotice } from '@/components/error-notice';
 import { PlanNotice } from '@/components/plan-notice';
+import { PremiumPreview } from '@/components/premium-preview';
 import { useProfile } from '@/components/profile-provider';
 import { getErrorMessage } from '@/lib/api';
 import { COLORS } from '@/lib/colors';
@@ -29,9 +28,9 @@ import { getProfile } from '@/lib/profile';
 import { canStartTrial, PRICES, startTrial } from '@/lib/subscription';
 import type { BillingInterval } from '@/lib/subscription';
 
-/** Hauteur prise par tout le reste : l'image occupe ce qu'il en reste. */
-const CONTENT_HEIGHT = 590;
-const IMAGE_RATIO = 720 / 622;
+/** Hauteurs utiles à partir desquelles l'exemple tient avec les avantages. */
+const FULL_PREVIEW_HEIGHT = 755;
+const COMPACT_PREVIEW_HEIGHT = 705;
 
 const BENEFITS: { icon: LucideIcon; start: string; strong: string }[] = [
   {
@@ -101,10 +100,7 @@ export default function PremiumScreen(): ReactElement {
 
   const { price, hint } = PRICES[billingInterval];
   const canTry: boolean = profile !== null && canStartTrial(profile);
-  const imageHeight: number = Math.min(
-    190,
-    Math.max(110, height - insets.top - insets.bottom - CONTENT_HEIGHT),
-  );
+  const usableHeight: number = height - insets.top - insets.bottom;
 
   const renderAction = (): ReactElement | null => {
     if (profile === null) {
@@ -161,13 +157,10 @@ export default function PremiumScreen(): ReactElement {
         className="flex-1"
         contentContainerClassName="grow justify-evenly gap-5 px-5 pb-4"
       >
-        <View className="items-center">
-          <Image
-            source={basketImage}
-            accessibilityIgnoresInvertColors
-            resizeMode="contain"
-            style={{ width: imageHeight * IMAGE_RATIO, height: imageHeight }}
-          />
+        <View className="items-center gap-5">
+          {usableHeight >= COMPACT_PREVIEW_HEIGHT && (
+            <PremiumPreview isCompact={usableHeight < FULL_PREVIEW_HEIGHT} />
+          )}
           <Text
             accessibilityRole="header"
             className="text-center font-sans-bold text-[30px] leading-[36px] text-neutral-900"
