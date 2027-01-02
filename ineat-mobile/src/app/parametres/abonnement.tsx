@@ -2,9 +2,8 @@ import CreditCard from 'lucide-react-native/icons/credit-card';
 import FileDown from 'lucide-react-native/icons/file-down';
 import ImageIcon from 'lucide-react-native/icons/image';
 import Package from 'lucide-react-native/icons/package';
-import Sparkles from 'lucide-react-native/icons/sparkles';
 import WandSparkles from 'lucide-react-native/icons/wand-sparkles';
-import { useFocusEffect } from 'expo-router';
+import { Redirect, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import type { ReactElement } from 'react';
 import {
@@ -19,7 +18,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
 import { ErrorNotice } from '@/components/error-notice';
-import { PlanCard } from '@/components/plan-card';
 import { PlanNotice } from '@/components/plan-notice';
 import { useProfile } from '@/components/profile-provider';
 import { ProfileRow } from '@/components/profile-row';
@@ -29,34 +27,8 @@ import { COLORS } from '@/lib/colors';
 import { formatFullDate } from '@/lib/format';
 import { getProfile } from '@/lib/profile';
 import type { Profile } from '@/lib/profile';
-import {
-  canStartTrial,
-  getPortalUrl,
-  getSubscriptionState,
-  startTrial,
-} from '@/lib/subscription';
+import { getPortalUrl, getSubscriptionState } from '@/lib/subscription';
 import type { SubscriptionState } from '@/lib/subscription';
-
-const FREE_FEATURES: string[] = [
-  'Stock limité à 50 produits',
-  'Ajout manuel des produits',
-  'Suivi des dates de péremption',
-  'Budget alimentaire manuel',
-];
-const FREE_LIMITATIONS: string[] = [
-  'Pas de recettes',
-  'Pas d’idées de recettes personnalisées',
-  'Pas d’import de facture Drive',
-];
-// Les quantités suivent les quotas appliqués par le backend.
-const PREMIUM_FEATURES: string[] = [
-  'Tout ce qu’offre la formule Gratuite',
-  'Stock jusqu’à 500 produits',
-  'Recettes à partir de votre stock',
-  '5 idées de recettes par jour',
-  '25 imports Drive par mois',
-  'Budget mis à jour automatiquement',
-];
 
 const getBillingLabel = ({
   billingInterval,
@@ -76,9 +48,9 @@ const getBillingLabel = ({
 export default function SubscriptionScreen(): ReactElement {
   const insets = useSafeAreaInsets();
   const { profile, setProfile } = useProfile();
-  const [busyAction, setBusyAction] = useState<'TRIAL' | 'PORTAL' | null>(null);
+  const [isOpeningPortal, setIsOpeningPortal] = useState<boolean>(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [portalError, setPortalError] = useState<string | null>(null);
 
   const loadProfile = useCallback(async (): Promise<void> => {
     setLoadError(null);
@@ -95,35 +67,20 @@ export default function SubscriptionScreen(): ReactElement {
     }, [loadProfile]),
   );
 
-  const run = async (
-    name: 'TRIAL' | 'PORTAL',
-    action: () => Promise<void>,
-  ): Promise<void> => {
-    setActionError(null);
-    setBusyAction(name);
+  const openPortal = async (): Promise<void> => {
+    setPortalError(null);
+    setIsOpeningPortal(true);
     try {
-      await action();
+      await Linking.openURL(await getPortalUrl());
     } catch (error) {
-      setActionError(getErrorMessage(error));
+      setPortalError(getErrorMessage(error));
     } finally {
-      setBusyAction(null);
+      setIsOpeningPortal(false);
     }
   };
 
-  const activateTrial = (): Promise<void> =>
-    run('TRIAL', async (): Promise<void> => {
-      await startTrial();
-      await loadProfile();
-    });
-
-  const openPortal = (): Promise<void> =>
-    run('PORTAL', async (): Promise<void> => {
-      await Linking.openURL(await getPortalUrl());
-    });
-
   const renderSubscription = (current: Profile): ReactElement => {
     const state: SubscriptionState = getSubscriptionState(current);
-    const isPremium: boolean = current.effectivePlan === 'PREMIUM';
     const isSubscribed: boolean =
       state === 'PREMIUM' || state === 'PREMIUM_ENDING';
     const { capabilities } = current;
@@ -131,7 +88,7 @@ export default function SubscriptionScreen(): ReactElement {
     return (
       <>
         <PlanNotice profile={current} />
-        {actionError !== null && <ErrorNotice message={actionError} />}
+        {portalError !== null && <ErrorNotice message={portalError} />}
 
         {isSubscribed && (
           <View className="card gap-4 p-4">
@@ -149,12 +106,10 @@ export default function SubscriptionScreen(): ReactElement {
               </Text>
             </View>
             <Button
-              label={
-                busyAction === 'PORTAL' ? 'Ouverture…' : 'Gérer mon abonnement'
-              }
+              label={isOpeningPortal ? 'Ouverture…' : 'Gérer mon abonnement'}
               icon={CreditCard}
               variant="secondary"
-              isBusy={busyAction === 'PORTAL'}
+              isBusy={isOpeningPortal}
               onPress={(): void => void openPortal()}
             />
           </View>
@@ -183,47 +138,12 @@ export default function SubscriptionScreen(): ReactElement {
             value={String(capabilities.driveImportsRemaining)}
           />
         </WidgetCard>
-
-        <View className="gap-3">
-          <Text accessibilityRole="header" className="type-h2 text-neutral-900">
-            Les formules
-          </Text>
-          <PlanCard
-            name="Premium"
-            description="Pour cuisiner ce que vous avez et gagner du temps."
-            features={PREMIUM_FEATURES}
-            isCurrent={isPremium}
-          >
-            {canStartTrial(current) && (
-              <View className="gap-2">
-                <Button
-                  label={
-                    busyAction === 'TRIAL'
-                      ? 'Activation…'
-                      : 'Essayer 3 jours gratuitement'
-                  }
-                  icon={Sparkles}
-                  isBusy={busyAction === 'TRIAL'}
-                  onPress={(): void => void activateTrial()}
-                />
-                <Text className="text-center font-sans text-xs text-neutral-600">
-                  Sans carte bancaire. Vous repassez ensuite automatiquement à
-                  la formule Gratuite.
-                </Text>
-              </View>
-            )}
-          </PlanCard>
-          <PlanCard
-            name="Gratuit"
-            description="Pour découvrir InEat."
-            features={FREE_FEATURES}
-            limitations={FREE_LIMITATIONS}
-            isCurrent={!isPremium}
-          />
-        </View>
       </>
     );
   };
+
+  // Sans Premium, la page utile est l'offre.
+  if (profile?.effectivePlan === 'FREE') return <Redirect href="/premium" />;
 
   return (
     <ScrollView
@@ -238,8 +158,7 @@ export default function SubscriptionScreen(): ReactElement {
             Abonnement
           </Text>
           <Text className="font-sans text-base text-neutral-600">
-            Premium ajoute les idées de recettes, l’import de factures Drive, le
-            budget automatique et un stock plus grand.
+            Merci de cuisiner avec InEat Premium.
           </Text>
         </View>
       </View>

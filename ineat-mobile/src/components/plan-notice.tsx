@@ -7,20 +7,14 @@ import { Text, View } from 'react-native';
 import { COLORS } from '@/lib/colors';
 import { formatFullDate } from '@/lib/format';
 import type { Profile } from '@/lib/profile';
-import { canStartTrial, getSubscriptionState } from '@/lib/subscription';
+import { getSubscriptionState } from '@/lib/subscription';
 
-type NoticeTone = 'accent' | 'success' | 'warning';
+type NoticeTone = 'success' | 'warning';
 
 const TONES: Record<
   NoticeTone,
   { container: string; text: string; color: string; icon: LucideIcon }
 > = {
-  accent: {
-    container: 'bg-accent-50',
-    text: 'text-accent-800',
-    color: COLORS.accent800,
-    icon: Sparkles,
-  },
   success: {
     container: 'bg-success-50',
     text: 'text-success-700',
@@ -67,15 +61,8 @@ const getNotice = (
           'Votre abonnement Premium n’est plus actif. Vos données sont conservées.',
       };
     case 'PREMIUM':
-      return null;
     case 'FREE':
-      return canStartTrial(profile)
-        ? {
-            tone: 'accent',
-            message:
-              'Essayez Premium gratuitement pendant 3 jours, sans carte bancaire.',
-          }
-        : null;
+      return null;
   }
 };
 

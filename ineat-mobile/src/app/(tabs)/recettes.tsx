@@ -199,7 +199,7 @@ export default function RecipesScreen(): ReactElement {
           <Button
             label="Découvrir Premium"
             icon={Sparkles}
-            onPress={(): void => router.push('/parametres/abonnement')}
+            onPress={(): void => router.push('/premium')}
             className="mt-2"
           />
         </EmptyState>

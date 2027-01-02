@@ -25,6 +25,16 @@ export const getSubscriptionState = ({
   return subscriptionStatus === 'CANCELLED' ? 'PREMIUM_ENDING' : 'PREMIUM';
 };
 
+export type BillingInterval = 'MONTHLY' | 'YEARLY';
+
+/** Les mêmes prix que sur le site. */
+export const PRICES: Record<BillingInterval, { price: string; hint: string }> =
+  {
+    YEARLY: { price: '59,99 € par an', hint: 'soit 5,00 € par mois' },
+    MONTHLY: { price: '5,99 € par mois', hint: 'sans engagement' },
+  };
+export const YEARLY_DISCOUNT = '−16 %';
+
 export const canStartTrial = (profile: Profile): boolean =>
   profile.subscriptionPlan === 'FREE' && !profile.trialUsedAt;
 
