@@ -31,7 +31,7 @@ export const getPaywallHref = (
 
 /** Les deux lignes du titre, la seconde en vert. */
 export const PAYWALL_TITLES: Record<PaywallSource, [string, string]> = {
-  WELCOME: ['Commencez avec', 'tout InEat.'],
+  WELCOME: ['Commencez avec', 'InEat Premium'],
   RECIPES: ['Fini le casse-tête', 'du dîner.'],
   DRIVE: ['Vos courses drive', 'se rangent seules.'],
   STOCK: ['Votre stock est plein.', 'Voyez plus grand.'],

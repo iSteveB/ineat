@@ -105,13 +105,13 @@ export default function TrialScreen(): ReactElement {
           />
           <Text className="text-center font-sans text-xs text-neutral-600">
             {isWelcome
-              ? `Sans carte bancaire. Retour au gratuit le ${formatDate(endsAt)}.`
+              ? `Sans carte bancaire. Essayez jusqu’au ${formatDate(endsAt)}.`
               : 'Sans carte bancaire. Rien n’est débité après l’essai.'}
           </Text>
           {isWelcome && (
             <View className="items-center py-1">
               <TextLink
-                label="Continuer avec la formule gratuite"
+                label="Plus tard"
                 isDisabled={isStarting}
                 onPress={(): void => router.replace('/')}
               />
