@@ -474,6 +474,7 @@ model User {
   stripeSubscriptionId         String?                  @unique
   stripePriceId                String?
   billingInterval              BillingInterval?
+  subscriptionProvider         SubscriptionProvider?
   cancelAtPeriodEnd            Boolean                  @default(false)
   subscriptionCancelledAt      DateTime?
   lastStripeEventAt            DateTime?
@@ -757,6 +758,13 @@ enum SubscriptionStatus {
 enum BillingInterval {
   MONTHLY
   YEARLY
+}
+
+enum SubscriptionProvider {
+  STRIPE
+  APP_STORE
+  PLAY_STORE
+  TEST_STORE
 }
 
 enum UnitType {

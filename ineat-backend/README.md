@@ -76,6 +76,8 @@ Variables principales:
 | `STRIPE_CHECKOUT_SUCCESS_URL`       | Billing prod / Stripe actif | URL de retour apres paiement Checkout reussi                    |
 | `STRIPE_CHECKOUT_CANCEL_URL`        | Billing prod / Stripe actif | URL de retour apres abandon Checkout                            |
 | `STRIPE_CUSTOMER_PORTAL_RETURN_URL` | Billing prod / Stripe actif | URL de retour depuis le Customer Portal                         |
+| `REVENUECAT_SECRET_KEY`             | Achats dans l'app mobile    | Cle secrete RevenueCat, lecture des abonnements des stores      |
+| `REVENUECAT_WEBHOOK_AUTH`           | Achats dans l'app mobile    | En-tete Authorization attendu sur `POST /billing/store/webhook` |
 
 ### Stripe Billing V1
 

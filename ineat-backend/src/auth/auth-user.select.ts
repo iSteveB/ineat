@@ -24,6 +24,7 @@ export const authUserSelect = {
   currentPeriodStartedAt: true,
   currentPeriodEndsAt: true,
   billingInterval: true,
+  subscriptionProvider: true,
   cancelAtPeriodEnd: true,
   subscriptionCancelledAt: true,
 } satisfies Prisma.UserSelect;

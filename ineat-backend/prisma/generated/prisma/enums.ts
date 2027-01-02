@@ -211,6 +211,16 @@ export const BillingInterval = {
 export type BillingInterval = (typeof BillingInterval)[keyof typeof BillingInterval]
 
 
+export const SubscriptionProvider = {
+  STRIPE: 'STRIPE',
+  APP_STORE: 'APP_STORE',
+  PLAY_STORE: 'PLAY_STORE',
+  TEST_STORE: 'TEST_STORE'
+} as const
+
+export type SubscriptionProvider = (typeof SubscriptionProvider)[keyof typeof SubscriptionProvider]
+
+
 export const UnitType = {
   KG: 'KG',
   G: 'G',

@@ -12,11 +12,13 @@ import { randomUUID } from 'crypto';
 import {
   BillingInterval as PrismaBillingInterval,
   SubscriptionPlan,
+  SubscriptionProvider,
   SubscriptionStatus,
 } from '../../prisma/generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
 import { BillingInterval } from './dto/create-checkout-session.dto';
+import { isStoreProvider } from './store-subscription';
 import { StripeClientFactory } from './stripe-client.factory';
 import { TrialEmailService } from './trial-email.service';
 
@@ -60,6 +62,7 @@ export class BillingService {
   }
 
   async createCheckoutSession(user: CheckoutUser, interval: BillingInterval) {
+    await this.assertNoStoreSubscription(user.id);
     const stripe = this.stripeClientFactory.getClient();
     const customerId = await this.getOrCreateStripeCustomer(stripe, user);
     const session = await stripe.checkout.sessions.create({
@@ -104,11 +107,19 @@ export class BillingService {
     const stripe = this.stripeClientFactory.getClient();
     const persistedUser = await this.prisma.user.findUnique({
       where: { id: user.id },
-      select: { stripeCustomerId: true },
+      select: { stripeCustomerId: true, subscriptionProvider: true },
     });
 
     if (!persistedUser) {
       throw new NotFoundException('Utilisateur introuvable');
+    }
+
+    if (isStoreProvider(persistedUser.subscriptionProvider)) {
+      throw new BadRequestException({
+        code: 'SUBSCRIPTION_MANAGED_BY_STORE',
+        message:
+          "Votre abonnement a été pris dans l'application. Gérez-le dans l'App Store ou Google Play.",
+      });
     }
 
     if (!persistedUser.stripeCustomerId) {
@@ -281,6 +292,33 @@ export class BillingService {
     }
   }
 
+  /** Évite de payer deux fois : Stripe et un store ne se connaissent pas. */
+  private async assertNoStoreSubscription(
+    userId: string,
+    now = new Date(),
+  ): Promise<void> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        subscriptionProvider: true,
+        subscriptionStatus: true,
+        currentPeriodEndsAt: true,
+      },
+    });
+    if (
+      isStoreProvider(user?.subscriptionProvider) &&
+      (user?.subscriptionStatus === SubscriptionStatus.ACTIVE ||
+        (user?.subscriptionStatus === SubscriptionStatus.CANCELLED &&
+          (user.currentPeriodEndsAt?.getTime() ?? 0) > now.getTime()))
+    ) {
+      throw new BadRequestException({
+        code: 'PREMIUM_ALREADY_ACTIVE',
+        message:
+          "Premium est déjà actif grâce à votre abonnement pris dans l'application.",
+      });
+    }
+  }
+
   private async getOrCreateStripeCustomer(
     stripe: Stripe,
     user: CheckoutUser,
@@ -408,6 +446,7 @@ export class BillingService {
 
     await this.updateBillingUser(userId, customerId, undefined, {
       stripeCustomerId: customerId,
+      subscriptionProvider: SubscriptionProvider.STRIPE,
       subscriptionPlan: SubscriptionPlan.PREMIUM,
       subscriptionStatus: SubscriptionStatus.ACTIVE,
       lastStripeEventAt: this.eventDate(event),
@@ -480,6 +519,7 @@ export class BillingService {
         stripeSubscriptionId: subscriptionId,
         stripePriceId: priceId,
         billingInterval,
+        subscriptionProvider: SubscriptionProvider.STRIPE,
         subscriptionPlan: SubscriptionPlan.PREMIUM,
         subscriptionStatus: status,
         cancelAtPeriodEnd: deleted
@@ -564,6 +604,14 @@ export class BillingService {
       this.logger.warn(
         `Stripe billing user not found for customer=${customerId ?? 'none'} subscription=${subscriptionId ?? 'none'}`,
       );
+      return;
+    }
+
+    if (
+      data.subscriptionStatus === SubscriptionStatus.EXPIRED &&
+      isStoreProvider(user.subscriptionProvider)
+    ) {
+      // La fin d'un ancien abonnement Stripe ne coupe pas celui du store.
       return;
     }
 

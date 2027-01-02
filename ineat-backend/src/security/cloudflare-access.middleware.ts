@@ -12,6 +12,7 @@ export type CloudflareAccessTokenVerifier = (token: string) => Promise<void>;
 const PUBLIC_PATHS = new Set([
   '/health',
   '/billing/webhook',
+  '/billing/store/webhook',
   '/email/webhook',
 ]);
 
@@ -20,9 +21,7 @@ const createTokenVerifier = (
   audience: string,
 ): CloudflareAccessTokenVerifier => {
   const issuer = `https://${teamDomain}`;
-  const keys = createRemoteJWKSet(
-    new URL(`${issuer}/cdn-cgi/access/certs`),
-  );
+  const keys = createRemoteJWKSet(new URL(`${issuer}/cdn-cgi/access/certs`));
 
   return async (token: string) => {
     await jwtVerify(token, keys, {
@@ -49,11 +48,7 @@ export const createCloudflareAccessMiddleware = (
   const verifyToken =
     verifier ?? createTokenVerifier(options.teamDomain, options.audience);
 
-  return (
-    request: Request,
-    response: Response,
-    next: NextFunction,
-  ): void => {
+  return (request: Request, response: Response, next: NextFunction): void => {
     if (request.method === 'OPTIONS' || PUBLIC_PATHS.has(request.path)) {
       next();
       return;

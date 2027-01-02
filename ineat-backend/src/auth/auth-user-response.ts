@@ -81,6 +81,7 @@ export const toSafeUserResponse = (
     currentPeriodStartedAt: user.currentPeriodStartedAt?.toISOString() ?? null,
     currentPeriodEndsAt: user.currentPeriodEndsAt?.toISOString() ?? null,
     billingInterval: user.billingInterval ?? null,
+    subscriptionProvider: user.subscriptionProvider ?? null,
     cancelAtPeriodEnd: user.cancelAtPeriodEnd ?? false,
     subscriptionCancelledAt:
       user.subscriptionCancelledAt?.toISOString() ?? null,

@@ -730,6 +730,13 @@ export type EnumBillingIntervalNullableFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumBillingIntervalNullableFilter<$PrismaModel> | $Enums.BillingInterval | null
 }
 
+export type EnumSubscriptionProviderNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.SubscriptionProvider | Prisma.EnumSubscriptionProviderFieldRefInput<$PrismaModel> | null
+  in?: $Enums.SubscriptionProvider[] | Prisma.ListEnumSubscriptionProviderFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.SubscriptionProvider[] | Prisma.ListEnumSubscriptionProviderFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumSubscriptionProviderNullableFilter<$PrismaModel> | $Enums.SubscriptionProvider | null
+}
+
 export type EnumPrimaryGoalNullableWithAggregatesFilter<$PrismaModel = never> = {
   equals?: $Enums.PrimaryGoal | Prisma.EnumPrimaryGoalFieldRefInput<$PrismaModel> | null
   in?: $Enums.PrimaryGoal[] | Prisma.ListEnumPrimaryGoalFieldRefInput<$PrismaModel> | null
@@ -798,6 +805,16 @@ export type EnumBillingIntervalNullableWithAggregatesFilter<$PrismaModel = never
   _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
   _min?: Prisma.NestedEnumBillingIntervalNullableFilter<$PrismaModel>
   _max?: Prisma.NestedEnumBillingIntervalNullableFilter<$PrismaModel>
+}
+
+export type EnumSubscriptionProviderNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.SubscriptionProvider | Prisma.EnumSubscriptionProviderFieldRefInput<$PrismaModel> | null
+  in?: $Enums.SubscriptionProvider[] | Prisma.ListEnumSubscriptionProviderFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.SubscriptionProvider[] | Prisma.ListEnumSubscriptionProviderFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumSubscriptionProviderNullableWithAggregatesFilter<$PrismaModel> | $Enums.SubscriptionProvider | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumSubscriptionProviderNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumSubscriptionProviderNullableFilter<$PrismaModel>
 }
 
 export type EnumUsageTypeFilter<$PrismaModel = never> = {
@@ -1470,6 +1487,13 @@ export type NestedEnumBillingIntervalNullableFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumBillingIntervalNullableFilter<$PrismaModel> | $Enums.BillingInterval | null
 }
 
+export type NestedEnumSubscriptionProviderNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.SubscriptionProvider | Prisma.EnumSubscriptionProviderFieldRefInput<$PrismaModel> | null
+  in?: $Enums.SubscriptionProvider[] | Prisma.ListEnumSubscriptionProviderFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.SubscriptionProvider[] | Prisma.ListEnumSubscriptionProviderFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumSubscriptionProviderNullableFilter<$PrismaModel> | $Enums.SubscriptionProvider | null
+}
+
 export type NestedEnumPrimaryGoalNullableWithAggregatesFilter<$PrismaModel = never> = {
   equals?: $Enums.PrimaryGoal | Prisma.EnumPrimaryGoalFieldRefInput<$PrismaModel> | null
   in?: $Enums.PrimaryGoal[] | Prisma.ListEnumPrimaryGoalFieldRefInput<$PrismaModel> | null
@@ -1538,6 +1562,16 @@ export type NestedEnumBillingIntervalNullableWithAggregatesFilter<$PrismaModel =
   _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
   _min?: Prisma.NestedEnumBillingIntervalNullableFilter<$PrismaModel>
   _max?: Prisma.NestedEnumBillingIntervalNullableFilter<$PrismaModel>
+}
+
+export type NestedEnumSubscriptionProviderNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.SubscriptionProvider | Prisma.EnumSubscriptionProviderFieldRefInput<$PrismaModel> | null
+  in?: $Enums.SubscriptionProvider[] | Prisma.ListEnumSubscriptionProviderFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.SubscriptionProvider[] | Prisma.ListEnumSubscriptionProviderFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumSubscriptionProviderNullableWithAggregatesFilter<$PrismaModel> | $Enums.SubscriptionProvider | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumSubscriptionProviderNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumSubscriptionProviderNullableFilter<$PrismaModel>
 }
 
 export type NestedEnumUsageTypeFilter<$PrismaModel = never> = {

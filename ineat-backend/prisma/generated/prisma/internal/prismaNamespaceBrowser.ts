@@ -478,6 +478,7 @@ export const UserScalarFieldEnum = {
   stripeSubscriptionId: 'stripeSubscriptionId',
   stripePriceId: 'stripePriceId',
   billingInterval: 'billingInterval',
+  subscriptionProvider: 'subscriptionProvider',
   cancelAtPeriodEnd: 'cancelAtPeriodEnd',
   subscriptionCancelledAt: 'subscriptionCancelledAt',
   lastStripeEventAt: 'lastStripeEventAt',

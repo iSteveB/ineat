@@ -19,6 +19,7 @@ import { Request } from 'express';
 import { Public } from '../auth/decorators/public.decorator';
 import { SessionAuthGuard } from '../auth/guards/session-auth.guard';
 import { BillingService } from './billing.service';
+import { StoreBillingService } from './store-billing.service';
 import {
   CheckoutSessionResponseDto,
   CreateCheckoutSessionDto,
@@ -44,7 +45,10 @@ interface StripeWebhookRequest extends Request {
 @UseGuards(SessionAuthGuard)
 @Controller('billing')
 export class BillingController {
-  constructor(private readonly billingService: BillingService) {}
+  constructor(
+    private readonly billingService: BillingService,
+    private readonly storeBillingService: StoreBillingService,
+  ) {}
 
   @Post('checkout')
   @HttpCode(HttpStatus.CREATED)
@@ -142,6 +146,37 @@ export class BillingController {
       success: true,
       data: trial,
     };
+  }
+
+  @Post('store/sync')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Relire l'abonnement App Store ou Google Play",
+    description:
+      "Appelé par l'app mobile après un achat ou une restauration. Le statut vient de RevenueCat, jamais de l'app.",
+  })
+  async syncStoreSubscription(
+    @Req() req: AuthenticatedBillingRequest,
+  ): Promise<{ success: true; data: { isActive: boolean } }> {
+    return {
+      success: true,
+      data: await this.storeBillingService.syncUser(req.user.id),
+    };
+  }
+
+  @Public()
+  @Post('store/webhook')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Recevoir une notification RevenueCat',
+    description:
+      "Protégée par l'en-tête Authorization choisi dans RevenueCat. Elle déclenche une relecture de l'abonnement.",
+  })
+  async handleStoreWebhook(
+    @Body() body: unknown,
+    @Headers('authorization') authorization?: string,
+  ): Promise<{ received: true }> {
+    return this.storeBillingService.handleWebhook(authorization, body);
   }
 
   @Public()

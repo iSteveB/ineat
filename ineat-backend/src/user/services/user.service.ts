@@ -17,6 +17,7 @@ import { hashPassword, verifyPassword } from '../../lib/password';
 import { normalizeAuthEmail } from '../../lib/auth-email';
 import { UpdatePasswordDto } from '../dto/update-password.dto';
 import { BillingService } from '../../billing/billing.service';
+import { StoreBillingService } from '../../billing/store-billing.service';
 import { CloudinaryService } from '../../cloudinary/cloudinary.service';
 import { EmailService } from '../../email/email.service';
 import {
@@ -46,6 +47,7 @@ export class UserService {
     private billingService: BillingService,
     private cloudinaryService: CloudinaryService,
     private emailService: EmailService,
+    private storeBillingService: StoreBillingService,
   ) {}
 
   /**
@@ -383,6 +385,7 @@ export class UserService {
       this.prisma.notification.deleteMany({ where: { userId } }),
       this.prisma.user.delete({ where: { id: userId } }),
     ]);
+    await this.storeBillingService.forgetUser(userId);
 
     try {
       await this.emailService.sendAccountDeleted({

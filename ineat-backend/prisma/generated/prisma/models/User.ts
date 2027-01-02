@@ -68,6 +68,7 @@ export type UserMinAggregateOutputType = {
   stripeSubscriptionId: string | null
   stripePriceId: string | null
   billingInterval: $Enums.BillingInterval | null
+  subscriptionProvider: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd: boolean | null
   subscriptionCancelledAt: Date | null
   lastStripeEventAt: Date | null
@@ -108,6 +109,7 @@ export type UserMaxAggregateOutputType = {
   stripeSubscriptionId: string | null
   stripePriceId: string | null
   billingInterval: $Enums.BillingInterval | null
+  subscriptionProvider: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd: boolean | null
   subscriptionCancelledAt: Date | null
   lastStripeEventAt: Date | null
@@ -149,6 +151,7 @@ export type UserCountAggregateOutputType = {
   stripeSubscriptionId: number
   stripePriceId: number
   billingInterval: number
+  subscriptionProvider: number
   cancelAtPeriodEnd: number
   subscriptionCancelledAt: number
   lastStripeEventAt: number
@@ -199,6 +202,7 @@ export type UserMinAggregateInputType = {
   stripeSubscriptionId?: true
   stripePriceId?: true
   billingInterval?: true
+  subscriptionProvider?: true
   cancelAtPeriodEnd?: true
   subscriptionCancelledAt?: true
   lastStripeEventAt?: true
@@ -239,6 +243,7 @@ export type UserMaxAggregateInputType = {
   stripeSubscriptionId?: true
   stripePriceId?: true
   billingInterval?: true
+  subscriptionProvider?: true
   cancelAtPeriodEnd?: true
   subscriptionCancelledAt?: true
   lastStripeEventAt?: true
@@ -280,6 +285,7 @@ export type UserCountAggregateInputType = {
   stripeSubscriptionId?: true
   stripePriceId?: true
   billingInterval?: true
+  subscriptionProvider?: true
   cancelAtPeriodEnd?: true
   subscriptionCancelledAt?: true
   lastStripeEventAt?: true
@@ -408,6 +414,7 @@ export type UserGroupByOutputType = {
   stripeSubscriptionId: string | null
   stripePriceId: string | null
   billingInterval: $Enums.BillingInterval | null
+  subscriptionProvider: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd: boolean
   subscriptionCancelledAt: Date | null
   lastStripeEventAt: Date | null
@@ -472,6 +479,7 @@ export type UserWhereInput = {
   stripeSubscriptionId?: Prisma.StringNullableFilter<"User"> | string | null
   stripePriceId?: Prisma.StringNullableFilter<"User"> | string | null
   billingInterval?: Prisma.EnumBillingIntervalNullableFilter<"User"> | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.EnumSubscriptionProviderNullableFilter<"User"> | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFilter<"User"> | boolean
   subscriptionCancelledAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   lastStripeEventAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
@@ -528,6 +536,7 @@ export type UserOrderByWithRelationInput = {
   stripeSubscriptionId?: Prisma.SortOrderInput | Prisma.SortOrder
   stripePriceId?: Prisma.SortOrderInput | Prisma.SortOrder
   billingInterval?: Prisma.SortOrderInput | Prisma.SortOrder
+  subscriptionProvider?: Prisma.SortOrderInput | Prisma.SortOrder
   cancelAtPeriodEnd?: Prisma.SortOrder
   subscriptionCancelledAt?: Prisma.SortOrderInput | Prisma.SortOrder
   lastStripeEventAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -587,6 +596,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   currentPeriodEndsAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   stripePriceId?: Prisma.StringNullableFilter<"User"> | string | null
   billingInterval?: Prisma.EnumBillingIntervalNullableFilter<"User"> | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.EnumSubscriptionProviderNullableFilter<"User"> | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFilter<"User"> | boolean
   subscriptionCancelledAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   lastStripeEventAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
@@ -643,6 +653,7 @@ export type UserOrderByWithAggregationInput = {
   stripeSubscriptionId?: Prisma.SortOrderInput | Prisma.SortOrder
   stripePriceId?: Prisma.SortOrderInput | Prisma.SortOrder
   billingInterval?: Prisma.SortOrderInput | Prisma.SortOrder
+  subscriptionProvider?: Prisma.SortOrderInput | Prisma.SortOrder
   cancelAtPeriodEnd?: Prisma.SortOrder
   subscriptionCancelledAt?: Prisma.SortOrderInput | Prisma.SortOrder
   lastStripeEventAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -692,6 +703,7 @@ export type UserScalarWhereWithAggregatesInput = {
   stripeSubscriptionId?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   stripePriceId?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   billingInterval?: Prisma.EnumBillingIntervalNullableWithAggregatesFilter<"User"> | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.EnumSubscriptionProviderNullableWithAggregatesFilter<"User"> | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
   subscriptionCancelledAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
   lastStripeEventAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
@@ -733,6 +745,7 @@ export type UserCreateInput = {
   stripeSubscriptionId?: string | null
   stripePriceId?: string | null
   billingInterval?: $Enums.BillingInterval | null
+  subscriptionProvider?: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: Date | string | null
   lastStripeEventAt?: Date | string | null
@@ -789,6 +802,7 @@ export type UserUncheckedCreateInput = {
   stripeSubscriptionId?: string | null
   stripePriceId?: string | null
   billingInterval?: $Enums.BillingInterval | null
+  subscriptionProvider?: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: Date | string | null
   lastStripeEventAt?: Date | string | null
@@ -845,6 +859,7 @@ export type UserUpdateInput = {
   stripeSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stripePriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   billingInterval?: Prisma.NullableEnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.NullableEnumSubscriptionProviderFieldUpdateOperationsInput | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subscriptionCancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastStripeEventAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -901,6 +916,7 @@ export type UserUncheckedUpdateInput = {
   stripeSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stripePriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   billingInterval?: Prisma.NullableEnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.NullableEnumSubscriptionProviderFieldUpdateOperationsInput | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subscriptionCancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastStripeEventAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -957,6 +973,7 @@ export type UserCreateManyInput = {
   stripeSubscriptionId?: string | null
   stripePriceId?: string | null
   billingInterval?: $Enums.BillingInterval | null
+  subscriptionProvider?: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: Date | string | null
   lastStripeEventAt?: Date | string | null
@@ -998,6 +1015,7 @@ export type UserUpdateManyMutationInput = {
   stripeSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stripePriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   billingInterval?: Prisma.NullableEnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.NullableEnumSubscriptionProviderFieldUpdateOperationsInput | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subscriptionCancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastStripeEventAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1039,6 +1057,7 @@ export type UserUncheckedUpdateManyInput = {
   stripeSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stripePriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   billingInterval?: Prisma.NullableEnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.NullableEnumSubscriptionProviderFieldUpdateOperationsInput | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subscriptionCancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastStripeEventAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1090,6 +1109,7 @@ export type UserCountOrderByAggregateInput = {
   stripeSubscriptionId?: Prisma.SortOrder
   stripePriceId?: Prisma.SortOrder
   billingInterval?: Prisma.SortOrder
+  subscriptionProvider?: Prisma.SortOrder
   cancelAtPeriodEnd?: Prisma.SortOrder
   subscriptionCancelledAt?: Prisma.SortOrder
   lastStripeEventAt?: Prisma.SortOrder
@@ -1134,6 +1154,7 @@ export type UserMaxOrderByAggregateInput = {
   stripeSubscriptionId?: Prisma.SortOrder
   stripePriceId?: Prisma.SortOrder
   billingInterval?: Prisma.SortOrder
+  subscriptionProvider?: Prisma.SortOrder
   cancelAtPeriodEnd?: Prisma.SortOrder
   subscriptionCancelledAt?: Prisma.SortOrder
   lastStripeEventAt?: Prisma.SortOrder
@@ -1174,6 +1195,7 @@ export type UserMinOrderByAggregateInput = {
   stripeSubscriptionId?: Prisma.SortOrder
   stripePriceId?: Prisma.SortOrder
   billingInterval?: Prisma.SortOrder
+  subscriptionProvider?: Prisma.SortOrder
   cancelAtPeriodEnd?: Prisma.SortOrder
   subscriptionCancelledAt?: Prisma.SortOrder
   lastStripeEventAt?: Prisma.SortOrder
@@ -1354,6 +1376,10 @@ export type NullableEnumBillingIntervalFieldUpdateOperationsInput = {
   set?: $Enums.BillingInterval | null
 }
 
+export type NullableEnumSubscriptionProviderFieldUpdateOperationsInput = {
+  set?: $Enums.SubscriptionProvider | null
+}
+
 export type UserCreateNestedOneWithoutAdminAuditLogInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutAdminAuditLogInput, Prisma.UserUncheckedCreateWithoutAdminAuditLogInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutAdminAuditLogInput
@@ -1459,6 +1485,7 @@ export type UserCreateWithoutBudgetInput = {
   stripeSubscriptionId?: string | null
   stripePriceId?: string | null
   billingInterval?: $Enums.BillingInterval | null
+  subscriptionProvider?: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: Date | string | null
   lastStripeEventAt?: Date | string | null
@@ -1514,6 +1541,7 @@ export type UserUncheckedCreateWithoutBudgetInput = {
   stripeSubscriptionId?: string | null
   stripePriceId?: string | null
   billingInterval?: $Enums.BillingInterval | null
+  subscriptionProvider?: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: Date | string | null
   lastStripeEventAt?: Date | string | null
@@ -1585,6 +1613,7 @@ export type UserUpdateWithoutBudgetInput = {
   stripeSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stripePriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   billingInterval?: Prisma.NullableEnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.NullableEnumSubscriptionProviderFieldUpdateOperationsInput | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subscriptionCancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastStripeEventAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1640,6 +1669,7 @@ export type UserUncheckedUpdateWithoutBudgetInput = {
   stripeSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stripePriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   billingInterval?: Prisma.NullableEnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.NullableEnumSubscriptionProviderFieldUpdateOperationsInput | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subscriptionCancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastStripeEventAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1695,6 +1725,7 @@ export type UserCreateWithoutExpenseInput = {
   stripeSubscriptionId?: string | null
   stripePriceId?: string | null
   billingInterval?: $Enums.BillingInterval | null
+  subscriptionProvider?: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: Date | string | null
   lastStripeEventAt?: Date | string | null
@@ -1750,6 +1781,7 @@ export type UserUncheckedCreateWithoutExpenseInput = {
   stripeSubscriptionId?: string | null
   stripePriceId?: string | null
   billingInterval?: $Enums.BillingInterval | null
+  subscriptionProvider?: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: Date | string | null
   lastStripeEventAt?: Date | string | null
@@ -1821,6 +1853,7 @@ export type UserUpdateWithoutExpenseInput = {
   stripeSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stripePriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   billingInterval?: Prisma.NullableEnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.NullableEnumSubscriptionProviderFieldUpdateOperationsInput | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subscriptionCancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastStripeEventAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1876,6 +1909,7 @@ export type UserUncheckedUpdateWithoutExpenseInput = {
   stripeSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stripePriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   billingInterval?: Prisma.NullableEnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.NullableEnumSubscriptionProviderFieldUpdateOperationsInput | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subscriptionCancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastStripeEventAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1931,6 +1965,7 @@ export type UserCreateWithoutInventoryItemInput = {
   stripeSubscriptionId?: string | null
   stripePriceId?: string | null
   billingInterval?: $Enums.BillingInterval | null
+  subscriptionProvider?: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: Date | string | null
   lastStripeEventAt?: Date | string | null
@@ -1986,6 +2021,7 @@ export type UserUncheckedCreateWithoutInventoryItemInput = {
   stripeSubscriptionId?: string | null
   stripePriceId?: string | null
   billingInterval?: $Enums.BillingInterval | null
+  subscriptionProvider?: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: Date | string | null
   lastStripeEventAt?: Date | string | null
@@ -2057,6 +2093,7 @@ export type UserUpdateWithoutInventoryItemInput = {
   stripeSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stripePriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   billingInterval?: Prisma.NullableEnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.NullableEnumSubscriptionProviderFieldUpdateOperationsInput | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subscriptionCancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastStripeEventAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2112,6 +2149,7 @@ export type UserUncheckedUpdateWithoutInventoryItemInput = {
   stripeSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stripePriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   billingInterval?: Prisma.NullableEnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.NullableEnumSubscriptionProviderFieldUpdateOperationsInput | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subscriptionCancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastStripeEventAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2167,6 +2205,7 @@ export type UserCreateWithoutInventoryFavoriteInput = {
   stripeSubscriptionId?: string | null
   stripePriceId?: string | null
   billingInterval?: $Enums.BillingInterval | null
+  subscriptionProvider?: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: Date | string | null
   lastStripeEventAt?: Date | string | null
@@ -2222,6 +2261,7 @@ export type UserUncheckedCreateWithoutInventoryFavoriteInput = {
   stripeSubscriptionId?: string | null
   stripePriceId?: string | null
   billingInterval?: $Enums.BillingInterval | null
+  subscriptionProvider?: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: Date | string | null
   lastStripeEventAt?: Date | string | null
@@ -2293,6 +2333,7 @@ export type UserUpdateWithoutInventoryFavoriteInput = {
   stripeSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stripePriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   billingInterval?: Prisma.NullableEnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.NullableEnumSubscriptionProviderFieldUpdateOperationsInput | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subscriptionCancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastStripeEventAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2348,6 +2389,7 @@ export type UserUncheckedUpdateWithoutInventoryFavoriteInput = {
   stripeSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stripePriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   billingInterval?: Prisma.NullableEnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.NullableEnumSubscriptionProviderFieldUpdateOperationsInput | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subscriptionCancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastStripeEventAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2403,6 +2445,7 @@ export type UserCreateWithoutNotificationInput = {
   stripeSubscriptionId?: string | null
   stripePriceId?: string | null
   billingInterval?: $Enums.BillingInterval | null
+  subscriptionProvider?: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: Date | string | null
   lastStripeEventAt?: Date | string | null
@@ -2458,6 +2501,7 @@ export type UserUncheckedCreateWithoutNotificationInput = {
   stripeSubscriptionId?: string | null
   stripePriceId?: string | null
   billingInterval?: $Enums.BillingInterval | null
+  subscriptionProvider?: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: Date | string | null
   lastStripeEventAt?: Date | string | null
@@ -2529,6 +2573,7 @@ export type UserUpdateWithoutNotificationInput = {
   stripeSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stripePriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   billingInterval?: Prisma.NullableEnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.NullableEnumSubscriptionProviderFieldUpdateOperationsInput | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subscriptionCancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastStripeEventAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2584,6 +2629,7 @@ export type UserUncheckedUpdateWithoutNotificationInput = {
   stripeSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stripePriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   billingInterval?: Prisma.NullableEnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.NullableEnumSubscriptionProviderFieldUpdateOperationsInput | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subscriptionCancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastStripeEventAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2639,6 +2685,7 @@ export type UserCreateWithoutNotificationPreferencesInput = {
   stripeSubscriptionId?: string | null
   stripePriceId?: string | null
   billingInterval?: $Enums.BillingInterval | null
+  subscriptionProvider?: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: Date | string | null
   lastStripeEventAt?: Date | string | null
@@ -2694,6 +2741,7 @@ export type UserUncheckedCreateWithoutNotificationPreferencesInput = {
   stripeSubscriptionId?: string | null
   stripePriceId?: string | null
   billingInterval?: $Enums.BillingInterval | null
+  subscriptionProvider?: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: Date | string | null
   lastStripeEventAt?: Date | string | null
@@ -2765,6 +2813,7 @@ export type UserUpdateWithoutNotificationPreferencesInput = {
   stripeSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stripePriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   billingInterval?: Prisma.NullableEnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.NullableEnumSubscriptionProviderFieldUpdateOperationsInput | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subscriptionCancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastStripeEventAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2820,6 +2869,7 @@ export type UserUncheckedUpdateWithoutNotificationPreferencesInput = {
   stripeSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stripePriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   billingInterval?: Prisma.NullableEnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.NullableEnumSubscriptionProviderFieldUpdateOperationsInput | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subscriptionCancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastStripeEventAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2875,6 +2925,7 @@ export type UserCreateWithoutEmailDigestDeliveryInput = {
   stripeSubscriptionId?: string | null
   stripePriceId?: string | null
   billingInterval?: $Enums.BillingInterval | null
+  subscriptionProvider?: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: Date | string | null
   lastStripeEventAt?: Date | string | null
@@ -2930,6 +2981,7 @@ export type UserUncheckedCreateWithoutEmailDigestDeliveryInput = {
   stripeSubscriptionId?: string | null
   stripePriceId?: string | null
   billingInterval?: $Enums.BillingInterval | null
+  subscriptionProvider?: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: Date | string | null
   lastStripeEventAt?: Date | string | null
@@ -3001,6 +3053,7 @@ export type UserUpdateWithoutEmailDigestDeliveryInput = {
   stripeSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stripePriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   billingInterval?: Prisma.NullableEnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.NullableEnumSubscriptionProviderFieldUpdateOperationsInput | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subscriptionCancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastStripeEventAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3056,6 +3109,7 @@ export type UserUncheckedUpdateWithoutEmailDigestDeliveryInput = {
   stripeSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stripePriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   billingInterval?: Prisma.NullableEnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.NullableEnumSubscriptionProviderFieldUpdateOperationsInput | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subscriptionCancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastStripeEventAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3111,6 +3165,7 @@ export type UserCreateWithoutInvoiceInput = {
   stripeSubscriptionId?: string | null
   stripePriceId?: string | null
   billingInterval?: $Enums.BillingInterval | null
+  subscriptionProvider?: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: Date | string | null
   lastStripeEventAt?: Date | string | null
@@ -3166,6 +3221,7 @@ export type UserUncheckedCreateWithoutInvoiceInput = {
   stripeSubscriptionId?: string | null
   stripePriceId?: string | null
   billingInterval?: $Enums.BillingInterval | null
+  subscriptionProvider?: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: Date | string | null
   lastStripeEventAt?: Date | string | null
@@ -3237,6 +3293,7 @@ export type UserUpdateWithoutInvoiceInput = {
   stripeSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stripePriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   billingInterval?: Prisma.NullableEnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.NullableEnumSubscriptionProviderFieldUpdateOperationsInput | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subscriptionCancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastStripeEventAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3292,6 +3349,7 @@ export type UserUncheckedUpdateWithoutInvoiceInput = {
   stripeSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stripePriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   billingInterval?: Prisma.NullableEnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.NullableEnumSubscriptionProviderFieldUpdateOperationsInput | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subscriptionCancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastStripeEventAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3347,6 +3405,7 @@ export type UserCreateWithoutReceiptInput = {
   stripeSubscriptionId?: string | null
   stripePriceId?: string | null
   billingInterval?: $Enums.BillingInterval | null
+  subscriptionProvider?: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: Date | string | null
   lastStripeEventAt?: Date | string | null
@@ -3402,6 +3461,7 @@ export type UserUncheckedCreateWithoutReceiptInput = {
   stripeSubscriptionId?: string | null
   stripePriceId?: string | null
   billingInterval?: $Enums.BillingInterval | null
+  subscriptionProvider?: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: Date | string | null
   lastStripeEventAt?: Date | string | null
@@ -3473,6 +3533,7 @@ export type UserUpdateWithoutReceiptInput = {
   stripeSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stripePriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   billingInterval?: Prisma.NullableEnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.NullableEnumSubscriptionProviderFieldUpdateOperationsInput | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subscriptionCancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastStripeEventAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3528,6 +3589,7 @@ export type UserUncheckedUpdateWithoutReceiptInput = {
   stripeSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stripePriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   billingInterval?: Prisma.NullableEnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.NullableEnumSubscriptionProviderFieldUpdateOperationsInput | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subscriptionCancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastStripeEventAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3583,6 +3645,7 @@ export type UserCreateWithoutRecipeInput = {
   stripeSubscriptionId?: string | null
   stripePriceId?: string | null
   billingInterval?: $Enums.BillingInterval | null
+  subscriptionProvider?: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: Date | string | null
   lastStripeEventAt?: Date | string | null
@@ -3638,6 +3701,7 @@ export type UserUncheckedCreateWithoutRecipeInput = {
   stripeSubscriptionId?: string | null
   stripePriceId?: string | null
   billingInterval?: $Enums.BillingInterval | null
+  subscriptionProvider?: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: Date | string | null
   lastStripeEventAt?: Date | string | null
@@ -3709,6 +3773,7 @@ export type UserUpdateWithoutRecipeInput = {
   stripeSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stripePriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   billingInterval?: Prisma.NullableEnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.NullableEnumSubscriptionProviderFieldUpdateOperationsInput | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subscriptionCancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastStripeEventAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3764,6 +3829,7 @@ export type UserUncheckedUpdateWithoutRecipeInput = {
   stripeSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stripePriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   billingInterval?: Prisma.NullableEnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.NullableEnumSubscriptionProviderFieldUpdateOperationsInput | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subscriptionCancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastStripeEventAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3819,6 +3885,7 @@ export type UserCreateWithoutAdminAuditLogInput = {
   stripeSubscriptionId?: string | null
   stripePriceId?: string | null
   billingInterval?: $Enums.BillingInterval | null
+  subscriptionProvider?: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: Date | string | null
   lastStripeEventAt?: Date | string | null
@@ -3874,6 +3941,7 @@ export type UserUncheckedCreateWithoutAdminAuditLogInput = {
   stripeSubscriptionId?: string | null
   stripePriceId?: string | null
   billingInterval?: $Enums.BillingInterval | null
+  subscriptionProvider?: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: Date | string | null
   lastStripeEventAt?: Date | string | null
@@ -3945,6 +4013,7 @@ export type UserUpdateWithoutAdminAuditLogInput = {
   stripeSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stripePriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   billingInterval?: Prisma.NullableEnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.NullableEnumSubscriptionProviderFieldUpdateOperationsInput | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subscriptionCancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastStripeEventAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4000,6 +4069,7 @@ export type UserUncheckedUpdateWithoutAdminAuditLogInput = {
   stripeSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stripePriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   billingInterval?: Prisma.NullableEnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.NullableEnumSubscriptionProviderFieldUpdateOperationsInput | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subscriptionCancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastStripeEventAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4055,6 +4125,7 @@ export type UserCreateWithoutUsageQuotaInput = {
   stripeSubscriptionId?: string | null
   stripePriceId?: string | null
   billingInterval?: $Enums.BillingInterval | null
+  subscriptionProvider?: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: Date | string | null
   lastStripeEventAt?: Date | string | null
@@ -4110,6 +4181,7 @@ export type UserUncheckedCreateWithoutUsageQuotaInput = {
   stripeSubscriptionId?: string | null
   stripePriceId?: string | null
   billingInterval?: $Enums.BillingInterval | null
+  subscriptionProvider?: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: Date | string | null
   lastStripeEventAt?: Date | string | null
@@ -4181,6 +4253,7 @@ export type UserUpdateWithoutUsageQuotaInput = {
   stripeSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stripePriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   billingInterval?: Prisma.NullableEnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.NullableEnumSubscriptionProviderFieldUpdateOperationsInput | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subscriptionCancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastStripeEventAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4236,6 +4309,7 @@ export type UserUncheckedUpdateWithoutUsageQuotaInput = {
   stripeSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stripePriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   billingInterval?: Prisma.NullableEnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.NullableEnumSubscriptionProviderFieldUpdateOperationsInput | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subscriptionCancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastStripeEventAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4291,6 +4365,7 @@ export type UserCreateWithoutUsageEventInput = {
   stripeSubscriptionId?: string | null
   stripePriceId?: string | null
   billingInterval?: $Enums.BillingInterval | null
+  subscriptionProvider?: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: Date | string | null
   lastStripeEventAt?: Date | string | null
@@ -4346,6 +4421,7 @@ export type UserUncheckedCreateWithoutUsageEventInput = {
   stripeSubscriptionId?: string | null
   stripePriceId?: string | null
   billingInterval?: $Enums.BillingInterval | null
+  subscriptionProvider?: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: Date | string | null
   lastStripeEventAt?: Date | string | null
@@ -4417,6 +4493,7 @@ export type UserUpdateWithoutUsageEventInput = {
   stripeSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stripePriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   billingInterval?: Prisma.NullableEnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.NullableEnumSubscriptionProviderFieldUpdateOperationsInput | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subscriptionCancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastStripeEventAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4472,6 +4549,7 @@ export type UserUncheckedUpdateWithoutUsageEventInput = {
   stripeSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stripePriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   billingInterval?: Prisma.NullableEnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.NullableEnumSubscriptionProviderFieldUpdateOperationsInput | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subscriptionCancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastStripeEventAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4527,6 +4605,7 @@ export type UserCreateWithoutSessionsInput = {
   stripeSubscriptionId?: string | null
   stripePriceId?: string | null
   billingInterval?: $Enums.BillingInterval | null
+  subscriptionProvider?: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: Date | string | null
   lastStripeEventAt?: Date | string | null
@@ -4582,6 +4661,7 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   stripeSubscriptionId?: string | null
   stripePriceId?: string | null
   billingInterval?: $Enums.BillingInterval | null
+  subscriptionProvider?: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: Date | string | null
   lastStripeEventAt?: Date | string | null
@@ -4653,6 +4733,7 @@ export type UserUpdateWithoutSessionsInput = {
   stripeSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stripePriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   billingInterval?: Prisma.NullableEnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.NullableEnumSubscriptionProviderFieldUpdateOperationsInput | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subscriptionCancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastStripeEventAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4708,6 +4789,7 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   stripeSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stripePriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   billingInterval?: Prisma.NullableEnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.NullableEnumSubscriptionProviderFieldUpdateOperationsInput | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subscriptionCancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastStripeEventAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4763,6 +4845,7 @@ export type UserCreateWithoutAccountsInput = {
   stripeSubscriptionId?: string | null
   stripePriceId?: string | null
   billingInterval?: $Enums.BillingInterval | null
+  subscriptionProvider?: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: Date | string | null
   lastStripeEventAt?: Date | string | null
@@ -4818,6 +4901,7 @@ export type UserUncheckedCreateWithoutAccountsInput = {
   stripeSubscriptionId?: string | null
   stripePriceId?: string | null
   billingInterval?: $Enums.BillingInterval | null
+  subscriptionProvider?: $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: Date | string | null
   lastStripeEventAt?: Date | string | null
@@ -4889,6 +4973,7 @@ export type UserUpdateWithoutAccountsInput = {
   stripeSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stripePriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   billingInterval?: Prisma.NullableEnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.NullableEnumSubscriptionProviderFieldUpdateOperationsInput | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subscriptionCancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastStripeEventAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4944,6 +5029,7 @@ export type UserUncheckedUpdateWithoutAccountsInput = {
   stripeSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stripePriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   billingInterval?: Prisma.NullableEnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval | null
+  subscriptionProvider?: Prisma.NullableEnumSubscriptionProviderFieldUpdateOperationsInput | $Enums.SubscriptionProvider | null
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subscriptionCancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastStripeEventAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -5147,6 +5233,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   stripeSubscriptionId?: boolean
   stripePriceId?: boolean
   billingInterval?: boolean
+  subscriptionProvider?: boolean
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: boolean
   lastStripeEventAt?: boolean
@@ -5204,6 +5291,7 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   stripeSubscriptionId?: boolean
   stripePriceId?: boolean
   billingInterval?: boolean
+  subscriptionProvider?: boolean
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: boolean
   lastStripeEventAt?: boolean
@@ -5245,6 +5333,7 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   stripeSubscriptionId?: boolean
   stripePriceId?: boolean
   billingInterval?: boolean
+  subscriptionProvider?: boolean
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: boolean
   lastStripeEventAt?: boolean
@@ -5286,13 +5375,14 @@ export type UserSelectScalar = {
   stripeSubscriptionId?: boolean
   stripePriceId?: boolean
   billingInterval?: boolean
+  subscriptionProvider?: boolean
   cancelAtPeriodEnd?: boolean
   subscriptionCancelledAt?: boolean
   lastStripeEventAt?: boolean
   avatarUrl?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "name" | "emailVerified" | "welcomeEmailSentAt" | "firstName" | "lastName" | "defaultServings" | "primaryGoal" | "profileOnboardingCompletedAt" | "preferences" | "createdAt" | "updatedAt" | "role" | "accountStatus" | "accountStatusChangedAt" | "suspendedUntil" | "moderationReason" | "deletionScheduledAt" | "statusBeforeDeletion" | "subscriptionPlan" | "subscriptionStatus" | "trialStartedAt" | "trialEndsAt" | "trialUsedAt" | "trialStartedEmailSentAt" | "trialReminderEmailSentAt" | "trialExpiredEmailSentAt" | "currentPeriodStartedAt" | "currentPeriodEndsAt" | "stripeCustomerId" | "stripeSubscriptionId" | "stripePriceId" | "billingInterval" | "cancelAtPeriodEnd" | "subscriptionCancelledAt" | "lastStripeEventAt" | "avatarUrl", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "name" | "emailVerified" | "welcomeEmailSentAt" | "firstName" | "lastName" | "defaultServings" | "primaryGoal" | "profileOnboardingCompletedAt" | "preferences" | "createdAt" | "updatedAt" | "role" | "accountStatus" | "accountStatusChangedAt" | "suspendedUntil" | "moderationReason" | "deletionScheduledAt" | "statusBeforeDeletion" | "subscriptionPlan" | "subscriptionStatus" | "trialStartedAt" | "trialEndsAt" | "trialUsedAt" | "trialStartedEmailSentAt" | "trialReminderEmailSentAt" | "trialExpiredEmailSentAt" | "currentPeriodStartedAt" | "currentPeriodEndsAt" | "stripeCustomerId" | "stripeSubscriptionId" | "stripePriceId" | "billingInterval" | "subscriptionProvider" | "cancelAtPeriodEnd" | "subscriptionCancelledAt" | "lastStripeEventAt" | "avatarUrl", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   Budget?: boolean | Prisma.User$BudgetArgs<ExtArgs>
   Expense?: boolean | Prisma.User$ExpenseArgs<ExtArgs>
@@ -5368,6 +5458,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     stripeSubscriptionId: string | null
     stripePriceId: string | null
     billingInterval: $Enums.BillingInterval | null
+    subscriptionProvider: $Enums.SubscriptionProvider | null
     cancelAtPeriodEnd: boolean
     subscriptionCancelledAt: Date | null
     lastStripeEventAt: Date | null
@@ -5844,6 +5935,7 @@ export interface UserFieldRefs {
   readonly stripeSubscriptionId: Prisma.FieldRef<"User", 'String'>
   readonly stripePriceId: Prisma.FieldRef<"User", 'String'>
   readonly billingInterval: Prisma.FieldRef<"User", 'BillingInterval'>
+  readonly subscriptionProvider: Prisma.FieldRef<"User", 'SubscriptionProvider'>
   readonly cancelAtPeriodEnd: Prisma.FieldRef<"User", 'Boolean'>
   readonly subscriptionCancelledAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly lastStripeEventAt: Prisma.FieldRef<"User", 'DateTime'>

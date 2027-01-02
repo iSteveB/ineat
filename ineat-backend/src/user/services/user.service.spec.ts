@@ -64,6 +64,9 @@ describe('UserService.updatePassword', () => {
   const emailService = {
     sendAccountDeleted: jest.fn().mockResolvedValue({ messageId: 'email-1' }),
   };
+  const storeBillingService = {
+    forgetUser: jest.fn().mockResolvedValue(undefined),
+  };
   const service = new UserService(
     prisma as any,
     accessPolicyService as any,
@@ -71,6 +74,7 @@ describe('UserService.updatePassword', () => {
     billingService as any,
     cloudinaryService as any,
     emailService as any,
+    storeBillingService as any,
   );
 
   beforeEach(() => {
@@ -373,6 +377,7 @@ describe('UserService.updatePassword', () => {
         Recipe: { select: { imageUrl: true } },
       },
     });
+    expect(storeBillingService.forgetUser).toHaveBeenCalledWith('user-id');
     expect(billingService.cancelSubscriptionImmediately).toHaveBeenCalledWith(
       'sub_123',
     );

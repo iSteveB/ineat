@@ -2849,6 +2849,7 @@ export const UserScalarFieldEnum = {
   stripeSubscriptionId: 'stripeSubscriptionId',
   stripePriceId: 'stripePriceId',
   billingInterval: 'billingInterval',
+  subscriptionProvider: 'subscriptionProvider',
   cancelAtPeriodEnd: 'cancelAtPeriodEnd',
   subscriptionCancelledAt: 'subscriptionCancelledAt',
   lastStripeEventAt: 'lastStripeEventAt',
@@ -3448,6 +3449,20 @@ export type EnumBillingIntervalFieldRefInput<$PrismaModel> = FieldRefInputType<$
  * Reference to a field of type 'BillingInterval[]'
  */
 export type ListEnumBillingIntervalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BillingInterval[]'>
+    
+
+
+/**
+ * Reference to a field of type 'SubscriptionProvider'
+ */
+export type EnumSubscriptionProviderFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubscriptionProvider'>
+    
+
+
+/**
+ * Reference to a field of type 'SubscriptionProvider[]'
+ */
+export type ListEnumSubscriptionProviderFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubscriptionProvider[]'>
     
 
 

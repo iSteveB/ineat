@@ -20,6 +20,10 @@ export const SafeUserSchema = z.object({
   currentPeriodStartedAt: z.date().nullable().optional(),
   currentPeriodEndsAt: z.date().nullable().optional(),
   billingInterval: z.enum(['MONTHLY', 'YEARLY']).nullable().optional(),
+  subscriptionProvider: z
+    .enum(['STRIPE', 'APP_STORE', 'PLAY_STORE', 'TEST_STORE'])
+    .nullable()
+    .optional(),
   cancelAtPeriodEnd: z.boolean().optional(),
   subscriptionCancelledAt: z.date().nullable().optional(),
   preferences: z.object({}).passthrough().optional(),

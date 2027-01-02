@@ -32,7 +32,9 @@ describe('BillingService', () => {
       },
     },
     subscriptions: {
-      cancel: jest.fn().mockResolvedValue({ id: 'sub_123', status: 'canceled' }),
+      cancel: jest
+        .fn()
+        .mockResolvedValue({ id: 'sub_123', status: 'canceled' }),
       retrieve: jest.fn().mockResolvedValue({
         id: 'sub_123',
         customer: 'cus_existing',
@@ -598,5 +600,51 @@ describe('BillingService', () => {
     await expect(
       service.handleWebhook('sig_test', Buffer.from('{}')),
     ).rejects.toThrow('Signature Stripe invalide');
+  });
+
+  describe('with a subscription from a store', () => {
+    const storeUser = {
+      ...user,
+      stripeCustomerId: 'cus_existing',
+      stripeSubscriptionId: 'sub_123',
+      subscriptionPlan: 'PREMIUM',
+      subscriptionStatus: 'ACTIVE',
+      subscriptionProvider: 'APP_STORE',
+    };
+
+    it('refuses a second payment on Stripe', async () => {
+      const { service, stripe } = createService(storeUser);
+      await expect(
+        service.createCheckoutSession(user, BillingInterval.MONTHLY),
+      ).rejects.toThrow('Premium est déjà actif');
+      expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
+    });
+
+    it('sends the user to the store instead of the Stripe portal', async () => {
+      const { service } = createService(storeUser);
+      await expect(service.createPortalSession(user)).rejects.toThrow(
+        "Gérez-le dans l'App Store",
+      );
+    });
+
+    it('survives the end of an older Stripe subscription', async () => {
+      const { service, prisma, stripe } = createService(storeUser);
+      stripe.webhooks.constructEvent.mockReturnValue({
+        id: 'evt_deleted',
+        type: 'customer.subscription.deleted',
+        created: 1782864000,
+        data: {
+          object: {
+            id: 'sub_123',
+            customer: 'cus_existing',
+            status: 'canceled',
+            metadata: { userId: user.id },
+            items: { data: [{ price: { id: 'price_monthly' } }] },
+          },
+        },
+      });
+      await service.handleWebhook('sig_test', Buffer.from('{}'));
+      expect(prisma.user.update).not.toHaveBeenCalled();
+    });
   });
 });

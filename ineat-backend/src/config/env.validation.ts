@@ -90,6 +90,8 @@ const baseEnvironmentSchema = z
     STRIPE_CHECKOUT_SUCCESS_URL: optionalString,
     STRIPE_CHECKOUT_CANCEL_URL: optionalString,
     STRIPE_CUSTOMER_PORTAL_RETURN_URL: optionalString,
+    REVENUECAT_SECRET_KEY: optionalString,
+    REVENUECAT_WEBHOOK_AUTH: optionalString,
     REDIS_URL: optionalString,
     REDIS_KEY_PREFIX: optionalString,
     CLOUDFLARE_ACCESS_ENABLED: optionalBoolean,
