@@ -5,7 +5,7 @@ import ShoppingBasket from 'lucide-react-native/icons/shopping-basket';
 import Wallet from 'lucide-react-native/icons/wallet';
 import X from 'lucide-react-native/icons/x';
 import { Redirect, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import {
   ActivityIndicator,
@@ -21,16 +21,26 @@ import { BillingToggle } from '@/components/billing-toggle';
 import { ErrorNotice } from '@/components/error-notice';
 import { PlanNotice } from '@/components/plan-notice';
 import { PremiumPreview } from '@/components/premium-preview';
-import { useProfile } from '@/components/profile-provider';
-import { getErrorMessage } from '@/lib/api';
+import { TextLink } from '@/components/text-link';
 import { COLORS } from '@/lib/colors';
-import { getProfile } from '@/lib/profile';
-import { canStartTrial, PRICES, startTrial } from '@/lib/subscription';
+import { getYearlyDiscount, isStoreConfigured } from '@/lib/purchases';
+import {
+  canStartTrial,
+  getSubscriptionState,
+  hasPaidPlan,
+  PRICES,
+  YEARLY_DISCOUNT,
+} from '@/lib/subscription';
 import type { BillingInterval } from '@/lib/subscription';
+import { usePremiumCheckout } from '@/lib/use-premium-checkout';
 
 /** Hauteurs utiles à partir desquelles l'exemple tient avec les avantages. */
 const FULL_PREVIEW_HEIGHT = 755;
 const COMPACT_PREVIEW_HEIGHT = 705;
+/** La ligne « Restaurer mes achats ». */
+const STORE_LINKS_HEIGHT = 32;
+/** L'encadré qui rappelle où en est l'essai ou l'abonnement. */
+const NOTICE_HEIGHT = 84;
 
 const BENEFITS: { icon: LucideIcon; start: string; strong: string }[] = [
   {
@@ -55,84 +65,121 @@ const BENEFITS: { icon: LucideIcon; start: string; strong: string }[] = [
   },
 ];
 
+interface CheckoutAction {
+  label: string;
+  hint: string;
+  /** `null` tant que rien n'est à vendre. */
+  onPress: (() => void) | null;
+}
+
 /** L'offre Premium, en plein écran. */
 export default function PremiumScreen(): ReactElement {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
-  const { profile, setProfile } = useProfile();
+  const {
+    profile,
+    offers,
+    isLoading,
+    task,
+    isAwaitingActivation,
+    error,
+    reload,
+    tryForFree,
+    buy,
+    restore,
+    activate,
+  } = usePremiumCheckout();
   const [billingInterval, setBillingInterval] =
     useState<BillingInterval>('YEARLY');
-  const [isStarting, setIsStarting] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
 
-  const loadProfile = useCallback(async (): Promise<void> => {
-    setError(null);
-    try {
-      setProfile(await getProfile());
-    } catch (loadError) {
-      setError(getErrorMessage(loadError));
-    }
-  }, [setProfile]);
-
-  const hasProfile: boolean = profile !== null;
-  useEffect((): void => {
-    if (!hasProfile) void loadProfile();
-  }, [hasProfile, loadProfile]);
-
-  const activateTrial = async (): Promise<void> => {
-    setError(null);
-    setIsStarting(true);
-    try {
-      await startTrial();
-      // Premium actif, l'écran laisse la place à la page d'abonnement.
-      setProfile(await getProfile());
-    } catch (trialError) {
-      setError(getErrorMessage(trialError));
-    } finally {
-      setIsStarting(false);
-    }
-  };
-
-  if (profile?.effectivePlan === 'PREMIUM') {
+  if (profile !== null && hasPaidPlan(profile)) {
     return <Redirect href="/parametres/abonnement" />;
   }
 
-  const { price, hint } = PRICES[billingInterval];
+  const isBusy: boolean = task !== null;
+  const offer = offers?.[billingInterval] ?? null;
+  const { price, hint } = offer ?? PRICES[billingInterval];
   const canTry: boolean = profile !== null && canStartTrial(profile);
-  const usableHeight: number = height - insets.top - insets.bottom;
+
+  const startFreeTrial = async (): Promise<void> => {
+    if (await tryForFree()) router.replace('/parametres/abonnement');
+  };
+
+  const usableHeight: number =
+    height -
+    insets.top -
+    insets.bottom -
+    (isStoreConfigured ? STORE_LINKS_HEIGHT : 0) -
+    (profile === null || getSubscriptionState(profile) === 'FREE'
+      ? 0
+      : NOTICE_HEIGHT);
+
+  const getAction = (): CheckoutAction => {
+    if (isAwaitingActivation) {
+      return {
+        label: isBusy ? 'Activation…' : 'Activer mon abonnement',
+        hint: 'Votre abonnement est payé. Il ne reste qu’à l’activer.',
+        onPress: (): void => void activate(),
+      };
+    }
+    if (canTry) {
+      return {
+        label:
+          task === 'TRIAL' ? 'Activation…' : 'Essayer 3 jours gratuitement',
+        hint: 'Sans carte bancaire. Rien n’est débité après l’essai.',
+        onPress: (): void => void startFreeTrial(),
+      };
+    }
+    return {
+      label: task === 'PURCHASE' ? 'Paiement…' : 'Passer à Premium',
+      hint:
+        offer === null
+          ? 'L’abonnement depuis l’app arrive bientôt.'
+          : 'Renouvellement automatique, résiliable à tout moment.',
+      onPress: offer === null ? null : (): void => void buy(offer),
+    };
+  };
 
   const renderAction = (): ReactElement | null => {
-    if (profile === null) {
-      return error === null ? (
-        <ActivityIndicator size="large" color={COLORS.accent600} />
-      ) : null;
+    if (isLoading && (profile === null || isStoreConfigured)) {
+      return <ActivityIndicator size="large" color={COLORS.accent600} />;
     }
+    if (profile === null) return null;
+    const { label, hint: actionHint, onPress } = getAction();
     return (
       <>
         <Pressable
           accessibilityRole="button"
-          accessibilityState={{ busy: isStarting, disabled: !canTry }}
-          disabled={!canTry || isStarting}
-          onPress={(): void => void activateTrial()}
+          accessibilityState={{ busy: isBusy, disabled: onPress === null }}
+          disabled={onPress === null || isBusy}
+          onPress={onPress ?? undefined}
           className="h-14 flex-row items-center justify-center gap-2 rounded-full bg-accent-600 shadow-md active:bg-accent-800 disabled:opacity-50"
         >
-          {isStarting && (
-            <ActivityIndicator size="small" color={COLORS.surface} />
-          )}
+          {isBusy && <ActivityIndicator size="small" color={COLORS.surface} />}
           <Text className="font-sans-semibold text-lg text-surface">
-            {isStarting
-              ? 'Activation…'
-              : canTry
-                ? 'Essayer 3 jours gratuitement'
-                : 'Passer à Premium'}
+            {label}
           </Text>
         </Pressable>
         <Text className="text-center font-sans text-xs text-neutral-600">
-          {canTry
-            ? 'Sans carte bancaire. Rien n’est débité après l’essai.'
-            : 'L’abonnement depuis l’app arrive bientôt.'}
+          {actionHint}
         </Text>
+        {offer !== null && !isAwaitingActivation && (
+          <View className="flex-row justify-center gap-6">
+            {canTry && (
+              <TextLink
+                label="S’abonner maintenant"
+                isDisabled={isBusy}
+                onPress={(): void => void buy(offer)}
+              />
+            )}
+            <TextLink
+              label="Restaurer mes achats"
+              isDisabled={isBusy}
+              onPress={(): void => void restore()}
+            />
+          </View>
+        )}
       </>
     );
   };
@@ -190,11 +237,19 @@ export default function PremiumScreen(): ReactElement {
           <ErrorNotice
             message={error}
             onRetry={
-              profile === null ? (): void => void loadProfile() : undefined
+              profile === null || (isStoreConfigured && offers === null)
+                ? (): void => void reload()
+                : undefined
             }
           />
         )}
-        <BillingToggle value={billingInterval} onChange={setBillingInterval} />
+        <BillingToggle
+          value={billingInterval}
+          yearlyDiscount={
+            offers === null ? YEARLY_DISCOUNT : getYearlyDiscount(offers)
+          }
+          onChange={setBillingInterval}
+        />
         <Text
           accessibilityLiveRegion="polite"
           className="text-center font-sans text-base text-neutral-900"

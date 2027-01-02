@@ -29,6 +29,34 @@ Le téléphone et l'ordinateur doivent être sur le même réseau. L'app contact
 l'ordinateur sur le port 3000. Pour viser un autre backend, copier `.env.example`
 vers `.env.local` et renseigner `EXPO_PUBLIC_API_URL`.
 
+## Vendre Premium
+
+L'app vend l'abonnement par l'App Store et Google Play, à travers
+[RevenueCat](https://www.revenuecat.com/docs). Le backend relit chaque achat chez
+RevenueCat et décide seul de l'accès Premium.
+
+Dans RevenueCat :
+
+- un droit (_entitlement_) nommé `premium` ;
+- deux produits, `premium_monthly` et `premium_yearly`, reliés à ce droit. Le
+  backend reconnaît la durée à `monthly` ou `yearly` dans l'identifiant ;
+- une offre (_offering_) par défaut avec ces produits en _Monthly_ et _Annual_.
+
+Essayer un achat simulé dans Expo Go, sans compte Apple ni Google :
+
+1. copier la clé du Test Store (`test_...`) dans `.env.local`, sous
+   `EXPO_PUBLIC_REVENUECAT_TEST_KEY` ;
+2. mettre une clé secrète (`sk_...`) dans le `.env` du backend, sous
+   `REVENUECAT_SECRET_KEY` ;
+3. relancer le backend et Expo.
+
+Un vrai paiement demande une version de développement de l'app et les clés de
+chaque store. Sur Android, l'activité doit alors passer en `singleTop` : Expo
+met `singleTask`, qui peut annuler un achat validé dans l'app de la banque.
+
+En ligne, RevenueCat prévient le backend sur `POST /billing/store/webhook`, avec
+l'en-tête `Authorization` choisi dans `REVENUECAT_WEBHOOK_AUTH`.
+
 ## Vérifier
 
 ```bash

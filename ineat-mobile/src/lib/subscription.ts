@@ -27,7 +27,7 @@ export const getSubscriptionState = ({
 
 export type BillingInterval = 'MONTHLY' | 'YEARLY';
 
-/** Les mêmes prix que sur le site. */
+/** Les prix du site, affichés tant que le store n'a pas donné les siens. */
 export const PRICES: Record<BillingInterval, { price: string; hint: string }> =
   {
     YEARLY: { price: '59,99 € par an', hint: 'soit 5,00 € par mois' },
@@ -51,6 +51,29 @@ const PortalSchema = z.object({
       .refine((url: string): boolean => url.startsWith('https://')),
   }),
 });
+
+/** Un abonnement payé ne se vend pas deux fois ; un essai, si. */
+export const hasPaidPlan = (profile: Profile): boolean =>
+  profile.effectivePlan === 'PREMIUM' && profile.subscriptionPlan === 'PREMIUM';
+
+const STORE_SUBSCRIPTIONS = {
+  APP_STORE: {
+    name: 'l’App Store',
+    url: 'https://apps.apple.com/account/subscriptions',
+  },
+  PLAY_STORE: {
+    name: 'Google Play',
+    url: 'https://play.google.com/store/account/subscriptions',
+  },
+} as const;
+
+/** Le store où se gère l'abonnement, ou `null` s'il a été pris sur le site. */
+export const getSubscriptionStore = ({
+  subscriptionProvider,
+}: Profile): { name: string; url: string } | null =>
+  subscriptionProvider === 'APP_STORE' || subscriptionProvider === 'PLAY_STORE'
+    ? STORE_SUBSCRIPTIONS[subscriptionProvider]
+    : null;
 
 /** Page sécurisée où gérer ou résilier un abonnement pris sur le site. */
 export const getPortalUrl = async (): Promise<string> =>

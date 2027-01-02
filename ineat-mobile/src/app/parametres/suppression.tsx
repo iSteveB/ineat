@@ -5,13 +5,14 @@ import PiggyBank from 'lucide-react-native/icons/piggy-bank';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import type { ReactElement } from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import { Linking, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
 import { ErrorNotice } from '@/components/error-notice';
 import { Field, INPUT_CLASS_NAME } from '@/components/form-fields';
 import { KeyboardSpace } from '@/components/keyboard-space';
+import { useProfile } from '@/components/profile-provider';
 import {
   deleteAccount,
   DELETE_CONFIRMATION,
@@ -22,6 +23,7 @@ import { authClient } from '@/lib/auth-client';
 import { forgetKnownInvoices } from '@/lib/carrefour';
 import { forgetWatchState } from '@/lib/carrefour-watch';
 import { COLORS } from '@/lib/colors';
+import { getSubscriptionStore, hasPaidPlan } from '@/lib/subscription';
 import { useBottomInset } from '@/lib/use-keyboard';
 
 interface Benefit {
@@ -37,6 +39,8 @@ const BENEFITS: Benefit[] = [
 
 function ConfirmationStep({ onKeep }: { onKeep: () => void }): ReactElement {
   const { data: session } = authClient.useSession();
+  const { profile } = useProfile();
+  const store = profile === null ? null : getSubscriptionStore(profile);
   const [confirmation, setConfirmation] = useState<string>('');
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,9 +74,24 @@ function ConfirmationStep({ onKeep }: { onKeep: () => void }): ReactElement {
         </Text>
         <Text className="font-sans text-base text-neutral-600">
           Votre stock, vos recettes, votre budget et vos factures seront
-          effacés. Un abonnement en cours sera arrêté aussitôt.
+          effacés.
+          {store === null && ' Un abonnement en cours sera arrêté aussitôt.'}
         </Text>
       </View>
+      {store !== null && profile !== null && hasPaidPlan(profile) && (
+        <View className="gap-3 rounded-md bg-warning-50 p-4">
+          <Text className="font-sans-medium text-sm text-warning-700">
+            Supprimer votre compte n’arrête pas votre abonnement : seul{' '}
+            {store.name} peut le faire. Résiliez-le d’abord pour ne plus être
+            débité.
+          </Text>
+          <Button
+            label="Résilier mon abonnement"
+            variant="secondary"
+            onPress={(): void => void Linking.openURL(store.url)}
+          />
+        </View>
+      )}
       <View className="card gap-5 p-4">
         <Text className="font-sans text-base text-neutral-900">
           Pour confirmer, saisissez la phrase suivante :{'\n'}

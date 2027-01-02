@@ -39,6 +39,11 @@ const ProfileSchema = z.object({
     .enum(['ACTIVE', 'EXPIRED', 'CANCELLED'])
     .catch('ACTIVE'),
   billingInterval: z.enum(['MONTHLY', 'YEARLY']).nullish().catch(null),
+  /** Où l'abonnement a été pris, donc où il se gère. */
+  subscriptionProvider: z
+    .enum(['STRIPE', 'APP_STORE', 'PLAY_STORE', 'TEST_STORE'])
+    .nullish()
+    .catch(null),
   trialEndsAt: z.string().nullish(),
   trialUsedAt: z.string().nullish(),
   currentPeriodEndsAt: z.string().nullish(),

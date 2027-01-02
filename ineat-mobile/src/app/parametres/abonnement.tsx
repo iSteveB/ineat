@@ -3,7 +3,7 @@ import FileDown from 'lucide-react-native/icons/file-down';
 import ImageIcon from 'lucide-react-native/icons/image';
 import Package from 'lucide-react-native/icons/package';
 import WandSparkles from 'lucide-react-native/icons/wand-sparkles';
-import { Redirect, useFocusEffect } from 'expo-router';
+import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import type { ReactElement } from 'react';
 import {
@@ -27,7 +27,12 @@ import { COLORS } from '@/lib/colors';
 import { formatFullDate } from '@/lib/format';
 import { getProfile } from '@/lib/profile';
 import type { Profile } from '@/lib/profile';
-import { getPortalUrl, getSubscriptionState } from '@/lib/subscription';
+import { isStoreConfigured } from '@/lib/purchases';
+import {
+  getPortalUrl,
+  getSubscriptionState,
+  getSubscriptionStore,
+} from '@/lib/subscription';
 import type { SubscriptionState } from '@/lib/subscription';
 
 const getBillingLabel = ({
@@ -46,6 +51,7 @@ const getBillingLabel = ({
 };
 
 export default function SubscriptionScreen(): ReactElement {
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const { profile, setProfile } = useProfile();
   const [isOpeningPortal, setIsOpeningPortal] = useState<boolean>(false);
@@ -67,11 +73,11 @@ export default function SubscriptionScreen(): ReactElement {
     }, [loadProfile]),
   );
 
-  const openPortal = async (): Promise<void> => {
+  const openManagement = async (storeUrl?: string): Promise<void> => {
     setPortalError(null);
     setIsOpeningPortal(true);
     try {
-      await Linking.openURL(await getPortalUrl());
+      await Linking.openURL(storeUrl ?? (await getPortalUrl()));
     } catch (error) {
       setPortalError(getErrorMessage(error));
     } finally {
@@ -83,12 +89,20 @@ export default function SubscriptionScreen(): ReactElement {
     const state: SubscriptionState = getSubscriptionState(current);
     const isSubscribed: boolean =
       state === 'PREMIUM' || state === 'PREMIUM_ENDING';
-    const { capabilities } = current;
+    const { capabilities, subscriptionProvider } = current;
+    const store = getSubscriptionStore(current);
 
     return (
       <>
         <PlanNotice profile={current} />
         {portalError !== null && <ErrorNotice message={portalError} />}
+
+        {state === 'TRIAL' && isStoreConfigured && (
+          <Button
+            label="Garder Premium après l’essai"
+            onPress={(): void => router.push('/premium')}
+          />
+        )}
 
         {isSubscribed && (
           <View className="card gap-4 p-4">
@@ -103,15 +117,20 @@ export default function SubscriptionScreen(): ReactElement {
                 {state === 'PREMIUM'
                   ? getBillingLabel(current)
                   : 'Vous pouvez le réactiver avant la fin de la période.'}
+                {store !== null && ` Abonnement pris dans ${store.name}.`}
+                {subscriptionProvider === 'TEST_STORE' &&
+                  ' Achat de test, sans paiement réel.'}
               </Text>
             </View>
-            <Button
-              label={isOpeningPortal ? 'Ouverture…' : 'Gérer mon abonnement'}
-              icon={CreditCard}
-              variant="secondary"
-              isBusy={isOpeningPortal}
-              onPress={(): void => void openPortal()}
-            />
+            {subscriptionProvider !== 'TEST_STORE' && (
+              <Button
+                label={isOpeningPortal ? 'Ouverture…' : 'Gérer mon abonnement'}
+                icon={CreditCard}
+                variant="secondary"
+                isBusy={isOpeningPortal}
+                onPress={(): void => void openManagement(store?.url)}
+              />
+            )}
           </View>
         )}
 
