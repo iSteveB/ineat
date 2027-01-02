@@ -14,9 +14,9 @@ import {
   restorePremium,
 } from '@/lib/purchases';
 import type { PremiumOffer, PremiumOffers } from '@/lib/purchases';
-import { hasPaidPlan, startTrial } from '@/lib/subscription';
+import { hasPaidPlan } from '@/lib/subscription';
 
-export type CheckoutTask = 'TRIAL' | 'PURCHASE' | 'RESTORE' | 'ACTIVATION';
+export type CheckoutTask = 'PURCHASE' | 'RESTORE' | 'ACTIVATION';
 
 const OFFERS_ERROR =
   'Les formules n’ont pas pu être chargées. Réessayez dans un instant.';
@@ -35,13 +35,12 @@ interface PremiumCheckout {
   isAwaitingActivation: boolean;
   error: string | null;
   reload: () => Promise<void>;
-  tryForFree: () => Promise<boolean>;
   buy: (offer: PremiumOffer) => Promise<void>;
   restore: () => Promise<void>;
   activate: () => Promise<void>;
 }
 
-/** Essai, achat et restauration de Premium depuis l'offre. */
+/** Achat et restauration de Premium depuis l'offre. */
 export const usePremiumCheckout = (): PremiumCheckout => {
   const { data: session } = authClient.useSession();
   const userId: string | undefined = session?.user.id;
@@ -82,15 +81,13 @@ export const usePremiumCheckout = (): PremiumCheckout => {
   const run = async (
     name: CheckoutTask,
     action: () => Promise<void>,
-  ): Promise<boolean> => {
+  ): Promise<void> => {
     setError(null);
     setTask(name);
     try {
       await action();
-      return true;
     } catch (actionError) {
       setError(getErrorMessage(actionError));
-      return false;
     } finally {
       setTask(null);
     }
@@ -117,11 +114,6 @@ export const usePremiumCheckout = (): PremiumCheckout => {
     isAwaitingActivation,
     error,
     reload,
-    tryForFree: (): Promise<boolean> =>
-      run('TRIAL', async (): Promise<void> => {
-        await startTrial();
-        setProfile(await getProfile());
-      }),
     buy: async (offer: PremiumOffer): Promise<void> => {
       await run('PURCHASE', async (): Promise<void> => {
         if (userId === undefined || !(await buyPremium(userId, offer))) return;

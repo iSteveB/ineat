@@ -9,6 +9,7 @@ import Search from 'lucide-react-native/icons/search';
 import ShoppingBasket from 'lucide-react-native/icons/shopping-basket';
 import SlidersHorizontal from 'lucide-react-native/icons/sliders-horizontal';
 import Snowflake from 'lucide-react-native/icons/snowflake';
+import Sparkles from 'lucide-react-native/icons/sparkles';
 import Trash2 from 'lucide-react-native/icons/trash-2';
 import X from 'lucide-react-native/icons/x';
 import { useCallback, useState } from 'react';
@@ -44,6 +45,8 @@ import {
   sortStock,
 } from '@/lib/stock';
 import type { StockItem, StockSort } from '@/lib/stock';
+import { getPaywallHref } from '@/lib/paywall';
+import { canStartTrial } from '@/lib/subscription';
 import { useAndroidBack } from '@/lib/use-android-back';
 import { KeyboardSpace } from '@/components/keyboard-space';
 
@@ -258,6 +261,31 @@ export default function StockScreen(): ReactElement {
           }}
         />
       )}
+
+      {profile?.effectivePlan === 'FREE' &&
+        allItems.length >= profile.capabilities.inventoryLimit && (
+          <View className="gap-3 rounded-lg bg-warning-50 p-4">
+            <View className="gap-0.5">
+              <Text className="font-sans-semibold text-base text-neutral-900">
+                Votre stock est plein
+              </Text>
+              <Text className="font-sans text-sm text-neutral-700">
+                {`La formule gratuite s’arrête à ${profile.capabilities.inventoryLimit} produits. Retirez-en quelques-uns, ou passez à 500 avec Premium.`}
+              </Text>
+            </View>
+            <Button
+              label={
+                canStartTrial(profile)
+                  ? 'Essayer Premium gratuitement'
+                  : 'Passer à Premium'
+              }
+              icon={Sparkles}
+              onPress={(): void =>
+                router.push(getPaywallHref(profile, 'STOCK'))
+              }
+            />
+          </View>
+        )}
 
       {allItems.length > 0 && (
         <>

@@ -25,6 +25,7 @@ import { WidgetCard } from '@/components/widget-card';
 import { getErrorMessage } from '@/lib/api';
 import { COLORS } from '@/lib/colors';
 import { formatFullDate } from '@/lib/format';
+import { getPaywallHref } from '@/lib/paywall';
 import { getProfile } from '@/lib/profile';
 import type { Profile } from '@/lib/profile';
 import { isStoreConfigured } from '@/lib/purchases';
@@ -161,8 +162,17 @@ export default function SubscriptionScreen(): ReactElement {
     );
   };
 
-  // Sans Premium, la page utile est l'offre.
-  if (profile?.effectivePlan === 'FREE') return <Redirect href="/premium" />;
+  // Sans Premium, la page utile est l'offre : les prix, ou l'essai tant que
+  // rien n'est à vendre.
+  if (profile?.effectivePlan === 'FREE') {
+    return (
+      <Redirect
+        href={
+          isStoreConfigured ? '/premium' : getPaywallHref(profile, 'DEFAULT')
+        }
+      />
+    );
+  }
 
   return (
     <ScrollView

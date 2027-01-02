@@ -9,13 +9,18 @@ const NETWORK_ERROR =
   'InEat ne répond pas. Vérifiez votre connexion internet, puis réessayez.';
 const SESSION_ERROR = 'Votre session InEat a expiré. Reconnectez-vous.';
 
-const ErrorResponseSchema = z.object({ message: z.string() });
+const ErrorResponseSchema = z.object({
+  message: z.string(),
+  code: z.string().optional(),
+});
 
 /** Erreur dont le message peut être montré tel quel. */
 export class ApiError extends Error {}
 export class ApiNetworkError extends ApiError {}
 /** Fonction absente de la formule en cours. */
 export class ApiForbiddenError extends ApiError {}
+/** Plus de place pour un nouveau produit avec la formule en cours. */
+export class StockFullError extends ApiForbiddenError {}
 
 export const getErrorMessage = (error: unknown): string =>
   error instanceof ApiError ? error.message : DEFAULT_ERROR;
@@ -60,6 +65,9 @@ export const requestApi = async (
   if (!response.ok) {
     const error = ErrorResponseSchema.safeParse(body);
     const message: string = error.success ? error.data.message : DEFAULT_ERROR;
+    if (error.data?.code === 'INVENTORY_LIMIT_REACHED') {
+      throw new StockFullError(message);
+    }
     throw response.status === 403
       ? new ApiForbiddenError(message)
       : new ApiError(message);

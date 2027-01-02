@@ -4,9 +4,11 @@ import {
   NotFoundException,
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Optional,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { Prisma } from '../../../prisma/generated/prisma/client';
 import { AddManualProductDto, ProductCreatedResponseDto } from '../dto';
 import { QuickAddProductDto } from '../../DTOs';
 import { BudgetService } from '../../budget/services/budget.service';
@@ -17,6 +19,7 @@ import {
   ExpiryEstimationResult,
 } from './expiry-estimation.service';
 import { NotificationService } from '../../notification/notification.service';
+import { AccessPolicyService } from '../../auth/services/access-policy.service';
 
 // Types pour les statistiques d'inventaire (conformes au schéma InventoryStats)
 export interface InventoryStats {
@@ -98,6 +101,7 @@ export class InventoryService {
     private readonly prisma: PrismaService,
     private readonly budgetService: BudgetService,
     private readonly expenseService: ExpenseService,
+    private readonly accessPolicy: AccessPolicyService,
     @Optional() private readonly notifications?: NotificationService,
   ) {}
 
@@ -118,6 +122,7 @@ export class InventoryService {
     const result = await this.prisma.$transaction(async (tx: any) => {
       // 1. Récupérer ou créer le produit
       const product = await this.findOrCreateProduct(tx, addProductDto);
+      await this.assertStockHasRoom(tx, userId, product.id);
 
       const expiryEstimation = estimateExpiryDate({
         productName: product.name ?? addProductDto.name,
@@ -183,6 +188,7 @@ export class InventoryService {
     const result = await this.prisma.$transaction(async (tx: any) => {
       // 1. Vérifier que le produit existe
       const product = await this.findProductById(tx, quickAddDto.productId);
+      await this.assertStockHasRoom(tx, userId, product.id);
 
       const expiryEstimation = estimateExpiryDate({
         productName: product.name,
@@ -931,6 +937,42 @@ export class InventoryService {
       }
       throw error;
     }
+  }
+
+  /** Racheter un produit déjà en stock reste possible quand il est plein. */
+  private async assertStockHasRoom(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    productId: string,
+  ): Promise<void> {
+    const user = await tx.user.findUnique({
+      where: { id: userId },
+      select: {
+        role: true,
+        subscriptionPlan: true,
+        subscriptionStatus: true,
+        trialEndsAt: true,
+        currentPeriodEndsAt: true,
+      },
+    });
+    const { inventoryLimit } = this.accessPolicy.getCapabilities(user ?? {});
+    const stockedProducts = await tx.inventoryItem.findMany({
+      where: { userId },
+      distinct: ['productId'],
+      select: { productId: true },
+    });
+
+    if (
+      stockedProducts.length < inventoryLimit ||
+      stockedProducts.some((item): boolean => item.productId === productId)
+    ) {
+      return;
+    }
+
+    throw new ForbiddenException({
+      code: 'INVENTORY_LIMIT_REACHED',
+      message: `Votre stock est plein : ${inventoryLimit} produits maximum avec votre formule.`,
+    });
   }
 
   private async upsertInventoryLot(

@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import ArrowLeft from 'lucide-react-native/icons/arrow-left';
 import { useState } from 'react';
 import type { ReactElement } from 'react';
@@ -14,12 +15,14 @@ import {
   StorageField,
 } from '@/components/form-fields';
 import { NutriScore } from '@/components/nutri-score';
+import { useProfile } from '@/components/profile-provider';
 import { ProductImage } from '@/components/product-image';
-import { getErrorMessage } from '@/lib/api';
+import { getErrorMessage, StockFullError } from '@/lib/api';
 import { parsePrice, toDay } from '@/lib/format';
 import type { Category } from '@/lib/invoice-review';
 import { UNIT_TYPES } from '@/lib/add-product';
 import type { NewStockItem, ProductDraft, UnitType } from '@/lib/add-product';
+import { getPaywallHref } from '@/lib/paywall';
 import { getUnitLabel, parseQuantity } from '@/lib/stock';
 import { suggestStorage } from '@/lib/storage-locations';
 import { useBottomInset } from '@/lib/use-keyboard';
@@ -45,6 +48,8 @@ export function AddProductForm({
   onBack,
   onSubmit,
 }: AddProductFormProps): ReactElement {
+  const router = useRouter();
+  const { profile } = useProfile();
   const insets = useSafeAreaInsets();
   const bottomInset: number = useBottomInset();
   const [name, setName] = useState<string>(product.name ?? initialName);
@@ -107,8 +112,16 @@ export function AddProductForm({
         notes: notes.trim(),
       });
     } catch (submitError) {
-      setError(getErrorMessage(submitError));
       setIsSaving(false);
+      if (
+        submitError instanceof StockFullError &&
+        profile?.effectivePlan === 'FREE'
+      ) {
+        // La saisie reste en place : il suffira de valider au retour.
+        router.push(getPaywallHref(profile, 'STOCK'));
+        return;
+      }
+      setError(getErrorMessage(submitError));
     }
   };
 

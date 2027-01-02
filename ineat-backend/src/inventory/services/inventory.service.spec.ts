@@ -1,8 +1,12 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { InventoryService } from './inventory.service';
+import { AccessPolicyService } from '../../auth/services/access-policy.service';
 
 describe('InventoryService', () => {
   const tx = {
+    user: {
+      findUnique: jest.fn(),
+    },
     product: {
       findUnique: jest.fn(),
       findFirst: jest.fn(),
@@ -98,7 +102,9 @@ describe('InventoryService', () => {
       prisma as any,
       budgetService as any,
       expenseService as any,
+      new AccessPolicyService(),
     );
+    tx.user.findUnique.mockResolvedValue({ subscriptionPlan: 'FREE' });
     prisma.$transaction.mockImplementation((callback) => callback(tx));
     prisma.category.findFirst.mockResolvedValue(category);
     tx.category.findFirst.mockResolvedValue(category);
@@ -293,6 +299,82 @@ describe('InventoryService', () => {
       }),
     );
     expect(result.name).toBe('Pommes');
+  });
+
+  describe('when the stock is full', () => {
+    const quickAdd = {
+      productId: 'product-1',
+      quantity: 1,
+      purchaseDate: '2026-05-01',
+      expiryDate: '2026-05-10',
+    } as any;
+    const fillStock = (count: number): void => {
+      tx.product.findUnique.mockResolvedValue(product);
+      tx.inventoryItem.findMany.mockResolvedValue(
+        Array.from({ length: count }, (_, index) => ({
+          productId: `other-${index}`,
+        })),
+      );
+    };
+
+    it('refuses a new product on the free plan', async () => {
+      fillStock(50);
+
+      const quickAddition = service.addExistingProductToInventory(
+        'user-1',
+        quickAdd,
+      );
+      await expect(quickAddition).rejects.toMatchObject({
+        status: 403,
+        response: { code: 'INVENTORY_LIMIT_REACHED' },
+      });
+      await expect(
+        service.addManualProduct('user-1', {
+          name: 'Pommes',
+          category: 'fruits',
+          quantity: 1,
+          unitType: 'KG',
+          purchaseDate: '2026-05-01',
+        } as any),
+      ).rejects.toMatchObject({
+        response: { code: 'INVENTORY_LIMIT_REACHED' },
+      });
+      expect(tx.inventoryItem.create).not.toHaveBeenCalled();
+    });
+
+    it('accepts the fiftieth product', async () => {
+      fillStock(49);
+
+      await service.addExistingProductToInventory('user-1', quickAdd);
+
+      expect(tx.inventoryItem.create).toHaveBeenCalled();
+    });
+
+    it('still accepts more of a product already in stock', async () => {
+      fillStock(50);
+      tx.inventoryItem.findMany.mockResolvedValue([
+        ...Array.from({ length: 49 }, (_, index) => ({
+          productId: `other-${index}`,
+        })),
+        { productId: 'product-1' },
+      ]);
+
+      await service.addExistingProductToInventory('user-1', quickAdd);
+
+      expect(tx.inventoryItem.create).toHaveBeenCalled();
+    });
+
+    it('leaves more room to Premium', async () => {
+      fillStock(50);
+      tx.user.findUnique.mockResolvedValue({
+        subscriptionPlan: 'PREMIUM',
+        subscriptionStatus: 'ACTIVE',
+      });
+
+      await service.addExistingProductToInventory('user-1', quickAdd);
+
+      expect(tx.inventoryItem.create).toHaveBeenCalled();
+    });
   });
 
   it('rejects quick add with invalid quantity, price or dates', async () => {

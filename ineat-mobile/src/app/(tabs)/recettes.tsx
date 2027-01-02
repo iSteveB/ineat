@@ -1,4 +1,3 @@
-import ChefHat from 'lucide-react-native/icons/chef-hat';
 import Sparkles from 'lucide-react-native/icons/sparkles';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -11,8 +10,6 @@ import {
   View,
 } from 'react-native';
 
-import { Button } from '@/components/button';
-import { EmptyState } from '@/components/empty-state';
 import { ErrorNotice } from '@/components/error-notice';
 import { FilterChip } from '@/components/filter-chip';
 import { GeneratedRecipeCard } from '@/components/generated-recipe-card';
@@ -20,6 +17,7 @@ import { useNavigationBarSpace } from '@/components/navigation-bar';
 import { useProfile } from '@/components/profile-provider';
 import { RecipeCard } from '@/components/recipe-card';
 import { RecipeGenerator } from '@/components/recipe-generator';
+import { RecipesTeaser } from '@/components/recipes-teaser';
 import { SuccessNotice } from '@/components/success-notice';
 import { getErrorMessage } from '@/lib/api';
 import { COLORS } from '@/lib/colors';
@@ -184,27 +182,8 @@ export default function RecipesScreen(): ReactElement {
     }
   };
 
-  if (canUseRecipes === false) {
-    return (
-      <ScrollView
-        className="flex-1 bg-canvas"
-        contentContainerClassName="p-4"
-        contentContainerStyle={{ paddingBottom: bottomSpace }}
-      >
-        <EmptyState
-          icon={ChefHat}
-          title="Recettes réservées Premium"
-          description="Recevez des idées de repas qui utilisent d’abord les produits qui expirent bientôt. Inclus avec Premium."
-        >
-          <Button
-            label="Découvrir Premium"
-            icon={Sparkles}
-            onPress={(): void => router.push('/premium')}
-            className="mt-2"
-          />
-        </EmptyState>
-      </ScrollView>
-    );
+  if (profile !== null && canUseRecipes === false) {
+    return <RecipesTeaser profile={profile} />;
   }
 
   const remaining: number =

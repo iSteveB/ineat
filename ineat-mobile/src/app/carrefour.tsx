@@ -25,6 +25,7 @@ import {
 import { updateWatchState } from '@/lib/carrefour-watch';
 import { COLORS } from '@/lib/colors';
 import type { ImportedInvoice } from '@/lib/invoices';
+import { getPaywallHref } from '@/lib/paywall';
 import { useCarrefourPage } from '@/lib/use-carrefour-page';
 
 type Phase =
@@ -189,7 +190,7 @@ export default function CarrefourScreen(): ReactElement {
   };
 
   if (profile?.capabilities.canImportDrive === false) {
-    return <Redirect href="/premium" />;
+    return <Redirect href={getPaywallHref(profile, 'DRIVE')} />;
   }
 
   const isWorking: boolean =

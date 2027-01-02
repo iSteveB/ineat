@@ -12,14 +12,16 @@ import { useProfile } from '@/components/profile-provider';
 import { Stepper } from '@/components/stepper';
 import { WidgetCard } from '@/components/widget-card';
 import { COLORS } from '@/lib/colors';
+import { getPaywallHref } from '@/lib/paywall';
 import {
   completeOnboarding,
   GOAL_LABELS,
   GOALS,
   MAX_SERVINGS,
 } from '@/lib/profile';
-import type { OnboardingAnswers, PrimaryGoal } from '@/lib/profile';
+import type { OnboardingAnswers, PrimaryGoal, Profile } from '@/lib/profile';
 import { formatServings } from '@/lib/recipes';
+import { canStartTrial } from '@/lib/subscription';
 
 const GOAL_DESCRIPTIONS: Record<PrimaryGoal, string> = {
   REDUCE_WASTE: 'Consommer les produits qui arrivent bientôt à expiration.',
@@ -97,8 +99,11 @@ export default function WelcomeScreen(): ReactElement {
     setError(null);
     try {
       // Sans le profil à jour, l'accueil renverrait ici.
-      setProfile(await completeOnboarding(answers));
-      router.replace('/');
+      const updated: Profile = await completeOnboarding(answers);
+      setProfile(updated);
+      router.replace(
+        canStartTrial(updated) ? getPaywallHref(updated, 'WELCOME') : '/',
+      );
     } catch {
       setError(
         'Impossible d’enregistrer vos réponses. Réessayez dans un instant.',

@@ -15,6 +15,7 @@ import { useProfile } from '@/components/profile-provider';
 import { getErrorMessage } from '@/lib/api';
 import { listPendingInvoices } from '@/lib/invoice-review';
 import type { PendingInvoice } from '@/lib/invoice-review';
+import { getPaywallHref } from '@/lib/paywall';
 
 export default function AddProductScreen(): ReactElement {
   const router = useRouter();
@@ -77,7 +78,11 @@ export default function AddProductScreen(): ReactElement {
           isRecommended
           isPremium={isImportLocked}
           onPress={(): void =>
-            router.push(isImportLocked ? '/premium' : '/carrefour')
+            router.push(
+              profile !== null && isImportLocked
+                ? getPaywallHref(profile, 'DRIVE')
+                : '/carrefour',
+            )
           }
         />
         <AddMethodCard

@@ -35,6 +35,8 @@ export const PRICES: Record<BillingInterval, { price: string; hint: string }> =
   };
 export const YEARLY_DISCOUNT = '−16 %';
 
+export const TRIAL_DAYS = 3;
+
 export const canStartTrial = (profile: Profile): boolean =>
   profile.subscriptionPlan === 'FREE' && !profile.trialUsedAt;
 

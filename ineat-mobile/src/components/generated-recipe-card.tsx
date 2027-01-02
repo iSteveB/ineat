@@ -1,9 +1,6 @@
 import BookmarkPlus from 'lucide-react-native/icons/bookmark-plus';
 import ChevronDown from 'lucide-react-native/icons/chevron-down';
 import ChevronUp from 'lucide-react-native/icons/chevron-up';
-import Clock from 'lucide-react-native/icons/clock';
-import Gauge from 'lucide-react-native/icons/gauge';
-import Users from 'lucide-react-native/icons/users';
 import X from 'lucide-react-native/icons/x';
 import type { LucideIcon } from 'lucide-react-native';
 import type { ReactElement } from 'react';
@@ -12,10 +9,11 @@ import { Pressable, Text, View } from 'react-native';
 import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
 import { RecipeIngredients } from '@/components/recipe-ingredients';
+import { RecipeStats } from '@/components/recipe-stats';
 import { RecipeSteps } from '@/components/recipe-steps';
 import { COLORS } from '@/lib/colors';
 import { plural } from '@/lib/format';
-import { DIFFICULTY_LABELS, RECIPE_TYPE_LABELS } from '@/lib/recipes';
+import { RECIPE_TYPE_LABELS } from '@/lib/recipes';
 import type { GeneratedRecipe } from '@/lib/recipes';
 
 interface GeneratedRecipeCardProps {
@@ -27,21 +25,6 @@ interface GeneratedRecipeCardProps {
   onToggle: () => void;
   onSave: () => void;
   onDismiss: () => void;
-}
-
-function Stat({
-  icon: Icon,
-  label,
-}: {
-  icon: LucideIcon;
-  label: string;
-}): ReactElement {
-  return (
-    <View className="flex-row items-center gap-1">
-      <Icon size={16} color={COLORS.neutral700} />
-      <Text className="font-sans text-sm text-neutral-700">{label}</Text>
-    </View>
-  );
 }
 
 /** Une idée de l'IA, à garder ou à écarter. */
@@ -78,14 +61,11 @@ export function GeneratedRecipeCard({
           {recipe.description}
         </Text>
       ) : null}
-      <View className="flex-row flex-wrap gap-x-4 gap-y-1">
-        <Stat
-          icon={Clock}
-          label={`${(recipe.preparationTime ?? 0) + (recipe.cookingTime ?? 0)} min`}
-        />
-        <Stat icon={Users} label={`${recipe.servings} pers.`} />
-        <Stat icon={Gauge} label={DIFFICULTY_LABELS[recipe.difficulty]} />
-      </View>
+      <RecipeStats
+        minutes={(recipe.preparationTime ?? 0) + (recipe.cookingTime ?? 0)}
+        servings={recipe.servings}
+        difficulty={recipe.difficulty}
+      />
 
       <Pressable
         accessibilityLabel={`${isOpen ? 'Masquer' : 'Voir'} la recette, ${recipe.name}`}
