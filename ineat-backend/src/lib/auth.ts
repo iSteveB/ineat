@@ -12,7 +12,12 @@ import {
   isSignUpEmailPath,
   normalizeAuthEmail,
 } from './auth-email';
-import { allowCodeRequest, isCodeRequestPath } from './auth-code-limit';
+import {
+  allowCodeRequest,
+  isCodeLimitError,
+  isCodeRequestPath,
+  TOO_MANY_CODES,
+} from './auth-code-limit';
 import { withEmailVerificationCallback } from './email-verification-url';
 import { isEmailEnabled } from '../config/email-enabled';
 import { getAllowedOrigins, MOBILE_APP_ORIGIN } from '../config/origins';
@@ -79,11 +84,18 @@ interface CodeApi {
   }) => Promise<unknown>;
 }
 
-/** Si un code vient déjà de partir, better-auth note le refus et poursuit : ce code reste valable. */
+/**
+ * Se connecter juste après l'inscription redemande un code. Si l'un vient déjà
+ * de partir, il reste valable : ce refus est normal, pas une erreur à signaler.
+ */
 const sendMobileVerificationCode = async (email: string): Promise<void> => {
-  await (auth.api as unknown as CodeApi).sendVerificationOTP({
-    body: { email, type: 'email-verification' },
-  });
+  try {
+    await (auth.api as unknown as CodeApi).sendVerificationOTP({
+      body: { email, type: 'email-verification' },
+    });
+  } catch (error) {
+    if (!isCodeLimitError(error)) throw error;
+  }
 };
 
 export const auth = betterAuth({
@@ -226,7 +238,7 @@ export const auth = betterAuth({
         );
         if (!isAllowed) {
           throw new APIError('TOO_MANY_REQUESTS', {
-            code: 'TOO_MANY_CODES',
+            code: TOO_MANY_CODES,
             message: 'Too many codes requested',
           });
         }

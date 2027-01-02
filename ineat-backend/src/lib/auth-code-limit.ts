@@ -6,6 +6,16 @@ const RESEND_DELAY_MS = 60_000;
 const WINDOW_MS = 60 * 60_000;
 const MAX_SENDS_PER_WINDOW = 5;
 
+/** Code d'erreur d'une demande refusée, connu de l'app mobile. */
+export const TOO_MANY_CODES = 'TOO_MANY_CODES';
+
+const CodeLimitErrorSchema = z.object({
+  body: z.object({ code: z.literal(TOO_MANY_CODES) }),
+});
+
+export const isCodeLimitError = (error: unknown): boolean =>
+  CodeLimitErrorSchema.safeParse(error).success;
+
 const SendDatesSchema = z.array(z.number());
 
 const CODE_REQUEST_PATHS = [
