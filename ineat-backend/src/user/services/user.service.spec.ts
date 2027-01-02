@@ -10,6 +10,12 @@ jest.mock('../../lib/password', () => ({
 describe('UserService.updatePassword', () => {
   const prisma = {
     $transaction: jest.fn(),
+    adminAuditLog: {
+      count: jest.fn().mockResolvedValue(0),
+    },
+    recipeIngredient: {
+      deleteMany: jest.fn().mockReturnValue('delete-recipe-ingredients'),
+    },
     account: {
       findFirst: jest.fn(),
       update: jest.fn(),
@@ -337,7 +343,8 @@ describe('UserService.updatePassword', () => {
       id: 'user-id',
       email: 'jane@example.com',
       firstName: 'Jane',
-      avatarUrl: 'https://res.cloudinary.com/demo/image/upload/avatars/user-id.jpg',
+      avatarUrl:
+        'https://res.cloudinary.com/demo/image/upload/avatars/user-id.jpg',
       stripeSubscriptionId: 'sub_123',
       Invoice: [
         {
@@ -401,6 +408,7 @@ describe('UserService.updatePassword', () => {
       'delete-budgets',
       'delete-inventory',
       'delete-notifications',
+      'delete-recipe-ingredients',
       'delete-user',
     ]);
     expect(emailService.sendAccountDeleted).toHaveBeenCalledWith({
@@ -408,6 +416,51 @@ describe('UserService.updatePassword', () => {
       userId: 'user-id',
       firstName: 'Jane',
     });
+  });
+
+  const deletableUser = {
+    id: 'user-id',
+    email: 'jane@example.com',
+    firstName: 'Jane',
+    avatarUrl: 'https://res.cloudinary.com/demo/image/upload/avatars/a.jpg',
+    stripeSubscriptionId: 'sub_123',
+    Invoice: [],
+    Receipt: [],
+    Recipe: [],
+  };
+  const confirmation = 'SUPPRIMER DÉFINITIVEMENT MON COMPTE';
+
+  it('garde les fichiers quand la base refuse la suppression', async () => {
+    prisma.user.findUnique.mockResolvedValue(deletableUser);
+    prisma.$transaction.mockRejectedValueOnce(new Error('refus'));
+
+    await expect(
+      service.deleteAccount('user-id', { confirmation }),
+    ).rejects.toThrow('refus');
+    expect(cloudinaryService.deleteResourceFromUrl).not.toHaveBeenCalled();
+    expect(storeBillingService.forgetUser).not.toHaveBeenCalled();
+  });
+
+  it("supprime le compte même si un fichier n'a pas pu être effacé", async () => {
+    prisma.user.findUnique.mockResolvedValue(deletableUser);
+    cloudinaryService.deleteResourceFromUrl.mockRejectedValueOnce(
+      new Error('indisponible'),
+    );
+
+    await expect(
+      service.deleteAccount('user-id', { confirmation }),
+    ).resolves.toMatchObject({ success: true });
+  });
+
+  it("refuse de supprimer l'auteur d'actions d'administration, sans résilier", async () => {
+    prisma.user.findUnique.mockResolvedValue(deletableUser);
+    prisma.adminAuditLog.count.mockResolvedValueOnce(2);
+
+    await expect(
+      service.deleteAccount('user-id', { confirmation }),
+    ).rejects.toThrow("actions d'administration");
+    expect(billingService.cancelSubscriptionImmediately).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
   it("rejette la suppression si l'utilisateur n'existe pas", async () => {

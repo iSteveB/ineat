@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ConflictException,
   Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -357,11 +358,35 @@ export class UserService {
       throw new NotFoundException('Utilisateur non trouvé');
     }
 
+    // Le journal d'administration garde l'auteur de chaque action.
+    const adminActions = await this.prisma.adminAuditLog.count({
+      where: { adminUserId: userId },
+    });
+    if (adminActions > 0) {
+      throw new ConflictException({
+        code: 'ADMIN_ACCOUNT_NOT_DELETABLE',
+        message:
+          "Ce compte a effectué des actions d'administration. Il doit être conservé et ne peut pas être supprimé.",
+      });
+    }
+
     await this.billingService.cancelSubscriptionImmediately(
       existingUser.stripeSubscriptionId,
     );
 
-    await Promise.all([
+    await this.prisma.$transaction([
+      this.prisma.expense.deleteMany({ where: { userId } }),
+      this.prisma.budget.deleteMany({ where: { userId } }),
+      this.prisma.inventoryItem.deleteMany({ where: { userId } }),
+      this.prisma.notification.deleteMany({ where: { userId } }),
+      this.prisma.recipeIngredient.deleteMany({
+        where: { Recipe: { userId } },
+      }),
+      this.prisma.user.delete({ where: { id: userId } }),
+    ]);
+
+    // Les fichiers partent en dernier : un échec plus haut ne doit rien perdre.
+    const deletedFiles = await Promise.allSettled([
       this.cloudinaryService.deleteResourceFromUrl(
         existingUser.avatarUrl,
         'image',
@@ -377,14 +402,15 @@ export class UserService {
         this.cloudinaryService.deleteResourceFromUrl(recipe.imageUrl, 'image'),
       ),
     ]);
+    const failedFiles = deletedFiles.filter(
+      ({ status }) => status === 'rejected',
+    ).length;
+    if (failedFiles > 0) {
+      this.logger.error(
+        `Account ${userId} deleted, but ${failedFiles} files remain on Cloudinary`,
+      );
+    }
 
-    await this.prisma.$transaction([
-      this.prisma.expense.deleteMany({ where: { userId } }),
-      this.prisma.budget.deleteMany({ where: { userId } }),
-      this.prisma.inventoryItem.deleteMany({ where: { userId } }),
-      this.prisma.notification.deleteMany({ where: { userId } }),
-      this.prisma.user.delete({ where: { id: userId } }),
-    ]);
     await this.storeBillingService.forgetUser(userId);
 
     try {
